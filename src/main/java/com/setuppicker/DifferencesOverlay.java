@@ -7,7 +7,7 @@ import java.awt.Rectangle;
 import java.awt.Shape;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import javax.inject.Inject;
@@ -136,41 +136,37 @@ public class DifferencesOverlay extends Overlay
 			return null;
 		}
 
-		// the bank has items unnoted, and placeholders for those that have run out
-		final Set<Integer> exact = new HashSet<>();
-		final Set<Integer> variants = new HashSet<>();
-		for (SetupHighlight.Slot slot : differences)
-		{
-			final int id = itemManager.canonicalize(slot.id);
-			exact.add(id);
-			if (slot.fuzzy)
-			{
-				variants.add(ItemVariationMapping.map(id));
-			}
-		}
-
 		final Widget[] children = items.getDynamicChildren();
 		if (children == null)
 		{
 			return null;
 		}
+		// in the order they're laid out, so that the copies of an item in a setup's layout line up with the setup's
+		final List<Widget> shown = new ArrayList<>();
+		for (Widget child : children)
+		{
+			if (child != null && !child.isHidden() && child.getItemId() > 0)
+			{
+				shown.add(child);
+			}
+		}
+		shown.sort(Comparator.comparingInt(Widget::getRelativeY).thenComparingInt(Widget::getRelativeX));
+		// the bank has items unnoted, and placeholders for those that have run out
+		final List<Integer> bank = new ArrayList<>(shown.size());
+		for (Widget child : shown)
+		{
+			bank.add(itemManager.canonicalize(child.getItemId()));
+		}
+		final Set<Integer> outlined = highlight.outlined(differences, bank, itemManager::canonicalize, ItemVariationMapping::map);
+
 		final Color color = config.overrideDifferenceColor() ? config.differenceColor() : highlight.getColor();
 		final Color fill = new Color(color.getRed(), color.getGreen(), color.getBlue(), FILL_ALPHA);
 		// the bank scrolls, so leave out what has been scrolled out of sight
 		final Shape clip = graphics.getClip();
 		graphics.clip(items.getBounds());
-		for (Widget child : children)
+		for (int i : outlined)
 		{
-			if (child == null || child.isHidden() || child.getItemId() <= 0)
-			{
-				continue;
-			}
-			final int id = itemManager.canonicalize(child.getItemId());
-			if (!exact.contains(id) && !variants.contains(ItemVariationMapping.map(id)))
-			{
-				continue;
-			}
-			final Rectangle slot = child.getBounds();
+			final Rectangle slot = shown.get(i).getBounds();
 			graphics.setColor(fill);
 			graphics.fill(slot);
 			graphics.setColor(color);

@@ -95,6 +95,9 @@ follow the setup's own settings:
 - **Unordered highlighting** off: an item counts as missing unless it's in the same inventory slot as in the setup.
   On: it can be anywhere in your inventory. Each slot counts, so with four sharks in the setup and two in your
   inventory the sharks stay outlined.
+- **Duplicates** in a setup's layout are outlined one by one, like the side panel's slots: with four sharks in the
+  setup and three in your inventory, only the fourth shark in the layout is outlined. Without a layout, the bank's one
+  shark stands in for all of them.
 - **Fuzzy** items match whatever their charges or variant, so a ring of dueling(3) does for a ring of dueling(8).
 - **Stack compare** outlines an item when you have more or fewer than the setup, as it's set to.
 

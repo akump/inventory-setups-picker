@@ -5,7 +5,9 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -155,6 +157,52 @@ public class SetupHighlightTest
 		// a setup without one doesn't mind whether the player has one
 		final SetupHighlight without = SetupHighlight.parse(GSON, "{\"hd\":true,\"inv\":[],\"eq\":[]}");
 		assertEquals(Collections.emptyList(), ids(without.differences(none, none, null, VARIATION)));
+	}
+
+	private static Set<Integer> outlined(SetupHighlight highlight, List<SetupHighlight.Slot> current, Integer... bank)
+	{
+		final List<SetupHighlight.Slot> differences = highlight.differences(current, Collections.emptyList(), null, VARIATION);
+		return highlight.outlined(differences, Arrays.asList(bank), IntUnaryOperator.identity(), VARIATION);
+	}
+
+	@Test
+	public void outlinesOnlyTheMissingCopiesInALayout()
+	{
+		final List<SetupHighlight.Slot> saved = slots(item(10), item(10), item(10), item(10));
+		// four in the setup, three in the inventory: only the fourth copy is outlined
+		final SetupHighlight unordered = new SetupHighlight(Color.RED, true, saved, Collections.emptyList());
+		assertEquals(Collections.singleton(4), outlined(unordered, slots(item(10), item(10), item(10)), 99, 10, 10, 10, 10));
+		// slot by slot: the copy for the slot that's empty
+		final SetupHighlight ordered = new SetupHighlight(Color.RED, false, saved, Collections.emptyList());
+		assertEquals(Collections.singleton(1), outlined(ordered, slots(item(10), SetupHighlight.Slot.EMPTY, item(10), item(10)), 10, 10, 10, 10));
+		assertEquals(new HashSet<>(Arrays.asList(0, 1, 2, 3)), outlined(ordered, slots(), 10, 10, 10, 10));
+	}
+
+	@Test
+	public void oneCopyStandsInForAll()
+	{
+		final SetupHighlight highlight = new SetupHighlight(Color.RED, true, slots(item(10), item(10)), Collections.emptyList());
+		assertEquals(Collections.singleton(1), outlined(highlight, slots(), 20, 10));
+		assertEquals(Collections.emptySet(), outlined(highlight, slots(), 20));
+	}
+
+	@Test
+	public void equipmentComesBeforeInventoryInALayout()
+	{
+		final SetupHighlight highlight = new SetupHighlight(Color.RED, false, slots(item(10)), slots(item(10)));
+		final List<SetupHighlight.Slot> differences = highlight.differences(slots(), slots(item(10)), null, VARIATION);
+		assertEquals(Collections.singleton(1), highlight.outlined(differences, Arrays.asList(10, 10), IntUnaryOperator.identity(), VARIATION));
+	}
+
+	@Test
+	public void fuzzyItemsFallBackOnVariants()
+	{
+		final SetupHighlight highlight = new SetupHighlight(Color.RED, false, slots(fuzzy(1)), Collections.emptyList());
+		assertEquals(Collections.singleton(1), outlined(highlight, slots(), 10, 3));
+		assertEquals(Collections.singleton(0), outlined(highlight, slots(), 1, 3));
+		// exact items don't
+		final SetupHighlight exact = new SetupHighlight(Color.RED, false, slots(item(1)), Collections.emptyList());
+		assertEquals(Collections.emptySet(), outlined(exact, slots(), 10, 3));
 	}
 
 	@Test

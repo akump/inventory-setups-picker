@@ -6,10 +6,15 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -205,6 +210,78 @@ final class SetupHighlight
 			runePouchDifferences(currentRunePouch, differences);
 		}
 		return differences;
+	}
+
+	/**
+	 * Which of the bank's items to outline for the differences. A setup's layout can show an item once for each
+	 * time the setup has it, so each difference outlines only its own copy, as the side panel highlights only the
+	 * slots that differ. Where the bank shows fewer copies, as without a layout, the last one stands in for the
+	 * rest. A fuzzy item with no copy of its own falls back on its variants.
+	 *
+	 * @param differences  what {@link #differences} returned
+	 * @param bank         the bank's items, by the id {@code canonicalize} gives, in the order they're laid out
+	 * @param canonicalize maps an item to the id the bank shows it under
+	 * @param variation    maps an item to the one id its variants share, for fuzzy items
+	 * @return the positions in {@code bank} to outline
+	 */
+	Set<Integer> outlined(List<Slot> differences, List<Integer> bank, IntUnaryOperator canonicalize, IntUnaryOperator variation)
+	{
+		final Map<Slot, Integer> occurrences = occurrences(canonicalize);
+		final Set<Integer> outlined = new HashSet<>();
+		for (Slot slot : differences)
+		{
+			final int id = canonicalize.applyAsInt(slot.id);
+			List<Integer> copies = positions(bank, other -> other == id);
+			if (copies.isEmpty() && slot.fuzzy)
+			{
+				final int base = variation.applyAsInt(id);
+				copies = positions(bank, other -> variation.applyAsInt(other) == base);
+			}
+			if (!copies.isEmpty())
+			{
+				outlined.add(copies.get(Math.min(occurrences.getOrDefault(slot, 0), copies.size() - 1)));
+			}
+		}
+		return outlined;
+	}
+
+	private static List<Integer> positions(List<Integer> bank, IntPredicate matches)
+	{
+		final List<Integer> positions = new ArrayList<>();
+		for (int i = 0; i < bank.size(); i++)
+		{
+			if (matches.test(bank.get(i)))
+			{
+				positions.add(i);
+			}
+		}
+		return positions;
+	}
+
+	/**
+	 * For each of the setup's items, how many of the setup's items with the same id come before it, in the order
+	 * Inventory Setups lays them out in the bank: equipment, then inventory, then rune pouch.
+	 */
+	private Map<Slot, Integer> occurrences(IntUnaryOperator canonicalize)
+	{
+		final Map<Slot, Integer> occurrences = new IdentityHashMap<>();
+		final Map<Integer, Integer> seen = new HashMap<>();
+		final List<List<Slot>> containers = new ArrayList<>(Arrays.asList(equipment, inventory));
+		if (runePouch != null)
+		{
+			containers.add(runePouch);
+		}
+		for (List<Slot> container : containers)
+		{
+			for (Slot slot : container)
+			{
+				if (!slot.isEmpty())
+				{
+					occurrences.put(slot, seen.merge(canonicalize.applyAsInt(slot.id), 1, Integer::sum) - 1);
+				}
+			}
+		}
+		return occurrences;
 	}
 
 	/**
