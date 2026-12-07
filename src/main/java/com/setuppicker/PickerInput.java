@@ -92,6 +92,11 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 		titlePress = null;
 		moving = false;
 		overlay.endDrag();
+		if (client.isMenuOpen())
+		{
+			// the click is for the game's right-click menu, which can be open over the picker
+			return e;
+		}
 		final PickerLayout layout = overlay.getLayout();
 		if (layout == null || !layout.getBounds().contains(e.getPoint()))
 		{
@@ -109,18 +114,18 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 			{
 				// nothing else is under it
 			}
-			else if (layout.isPalette())
-			{
-				clickRow(layout, e);
-			}
 			else if (layout.getHeader().contains(e.getPoint()))
 			{
-				// Collapsed or expanded when it's let go, unless it has been dragged somewhere by then
+				// Beside the bank, collapsed or expanded when it's let go, unless it has been dragged somewhere by then
 				titlePress = e.getPoint();
 				// from where the title bar's corner is, which for a list collapsed to an upright tab is the tab's
 				titleGrab = new Point(e.getX() - layout.getBounds().x,
 					Math.min(e.getY() - layout.getBounds().y, layout.getTitle().y - layout.getBounds().y + PickerLayout.HEADER_HEIGHT - 1));
 				titleCollapsed = layout.isCollapsed();
+			}
+			else if (layout.isPalette())
+			{
+				clickRow(layout, e);
 			}
 			else if (layout.getSearch() != null && layout.getSearch().contains(e.getPoint()))
 			{
@@ -131,10 +136,17 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 				clickRow(layout, e);
 			}
 		}
-		else if (SwingUtilities.isRightMouseButton(e) && !layout.isPalette() && layout.getHeader().contains(e.getPoint()))
+		else if (SwingUtilities.isRightMouseButton(e) && layout.getHeader().contains(e.getPoint()))
 		{
-			// back beside the bank, if it has been dragged elsewhere
-			plugin.setBankOffset(null);
+			// back where it starts out, if it has been dragged elsewhere: beside the bank, or for the popup at the top
+			if (layout.isPalette())
+			{
+				plugin.setPopupOffset(null);
+			}
+			else
+			{
+				plugin.setBankOffset(null);
+			}
 		}
 		e.consume();
 		return e;
@@ -149,7 +161,9 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 	public MouseEvent mouseMoved(MouseEvent e)
 	{
 		final PickerLayout layout = overlay.getLayout();
-		if (layout == null || !layout.getBounds().contains(e.getPoint()))
+		// A right-click menu that's open closes when the game sees the mouse leave it, so while one is open the
+		// game is left to see where the mouse is, even over the picker
+		if (layout == null || !layout.getBounds().contains(e.getPoint()) || client.isMenuOpen())
 		{
 			overlay.setMouse(null);
 			return e;
@@ -219,7 +233,8 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 	{
 		if (titlePress != null)
 		{
-			moving |= titlePress.distance(e.getPoint()) >= DRAG_THRESHOLD;
+			// with dragging off, the title bar is still pressed to collapse the list, but goes nowhere
+			moving |= config.draggable() && titlePress.distance(e.getPoint()) >= DRAG_THRESHOLD;
 			if (moving)
 			{
 				overlay.dragTo(new Point(e.getX() - titleGrab.x, e.getY() - titleGrab.y));
@@ -260,7 +275,17 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 		}
 		if (titlePress != null)
 		{
-			if (moving)
+			final PickerLayout layout = overlay.getLayout();
+			final boolean palette = layout != null && layout.isPalette();
+			if (moving && palette)
+			{
+				final Point offset = overlay.getPopupDragOffset();
+				if (offset != null)
+				{
+					plugin.setPopupOffset(offset);
+				}
+			}
+			else if (moving)
 			{
 				final Point offset = overlay.getDragOffset();
 				if (offset != null)
@@ -268,7 +293,7 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 					plugin.setBankOffset(offset);
 				}
 			}
-			else
+			else if (!palette)
 			{
 				model.resetSearch();
 				plugin.setCollapsed(!titleCollapsed);
@@ -305,8 +330,15 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 		}
 		else if (row.isHeader())
 		{
-			// headings are only for show unless sections have pages
-			model.openSection(row);
+			final PickerModel.View view = model.view();
+			if (view.isSectionPages())
+			{
+				model.openSection(row);
+			}
+			else if (view.isCollapsible())
+			{
+				plugin.setSectionCollapsed(row, !view.isCollapsed(row));
+			}
 		}
 		else
 		{
@@ -319,7 +351,7 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 	public MouseWheelEvent mouseWheelMoved(MouseWheelEvent e)
 	{
 		final PickerLayout layout = overlay.getLayout();
-		if (layout == null || !layout.getBounds().contains(e.getPoint()))
+		if (layout == null || !layout.getBounds().contains(e.getPoint()) || client.isMenuOpen())
 		{
 			return e;
 		}
@@ -337,6 +369,17 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 			if (model.view().isPaletteOpen())
 			{
 				model.resetSearch();
+			}
+			else if (searchesBankList())
+			{
+				if (model.view().isSearchFocused())
+				{
+					model.resetSearch();
+				}
+				else
+				{
+					model.setSearchFocused(true);
+				}
 			}
 			else if (client.getGameState() == GameState.LOGGED_IN)
 			{
@@ -382,9 +425,18 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 				}
 				break;
 			case KeyEvent.VK_LEFT:
-				if (model.view().getQuery().isEmpty())
+				if (model.view().isCollapsible())
 				{
-					// nothing to move through: back out of the section's page
+					// nothing to move through: collapse the section the selection is in
+					final PickerRow section = model.getSelectedSection();
+					if (section != null)
+					{
+						plugin.setSectionCollapsed(section, true);
+					}
+				}
+				else if (model.view().getQuery().isEmpty())
+				{
+					// or back out of the section's page
 					model.closeSection();
 				}
 				else
@@ -393,7 +445,15 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 				}
 				break;
 			case KeyEvent.VK_RIGHT:
-				model.moveCaret(1);
+				final PickerRow selectedRow = model.getSelectedRow();
+				if (model.view().isCollapsible() && selectedRow != null && model.view().isCollapsed(selectedRow))
+				{
+					plugin.setSectionCollapsed(selectedRow, false);
+				}
+				else
+				{
+					model.moveCaret(1);
+				}
 				break;
 			case KeyEvent.VK_HOME:
 				model.moveCaret(-Integer.MAX_VALUE);
@@ -518,6 +578,17 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 	{
 		final int modifiers = e.getModifiersEx() & MODIFIER_MASK;
 		return code == KeyEvent.VK_A && (modifiers == InputEvent.CTRL_DOWN_MASK || modifiers == InputEvent.META_DOWN_MASK);
+	}
+
+	/**
+	 * Whether the hotkey is to go to the search box of the list beside the bank rather than open the popup: when
+	 * that's wanted, and the list is showing, expanded, beside the open bank.
+	 */
+	private boolean searchesBankList()
+	{
+		final PickerLayout layout = overlay.getLayout();
+		return config.hotkeySearchesBank() && layout != null && !layout.isPalette() && !layout.isCollapsed()
+			&& layout.getSearch() != null;
 	}
 
 	private boolean isHotkey(KeyEvent e, int code)

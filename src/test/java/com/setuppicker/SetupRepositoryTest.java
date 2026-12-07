@@ -248,6 +248,50 @@ public class SetupRepositoryTest
 			Arrays.asList(SetupEntry.bankTag("Clues", 1), SetupEntry.bankTag("Zulrah", 1)), sections, true, true)));
 	}
 
+	private static List<SetupEntry> arranged(SetupPickerConfig.BankTagsPlace place)
+	{
+		final List<SetupEntry> tags = new ArrayList<>(Arrays.asList(SetupEntry.bankTag("Zulrah", 1), SetupEntry.bankTag("Clues", 1)));
+		return SetupRepository.arrange(fiveSetups(), SetupRepository.sort(tags, true, true), true, true, place);
+	}
+
+	@Test
+	public void bankTagsGoWhereTheyAreToldInAPlainList()
+	{
+		assertEquals("Araxxor Vorkath barrows Cerberus Zulrah Clues Zulrah",
+			describe(SetupRepository.group(arranged(SetupPickerConfig.BankTagsPlace.AFTER), new ArrayList<>(), true, true)));
+		assertEquals("Clues Zulrah Araxxor Vorkath barrows Cerberus Zulrah",
+			describe(SetupRepository.group(arranged(SetupPickerConfig.BankTagsPlace.BEFORE), new ArrayList<>(), true, true)));
+		// sorted together, favorites still first
+		assertEquals("Araxxor Vorkath barrows Cerberus Clues Zulrah Zulrah",
+			describe(SetupRepository.group(arranged(SetupPickerConfig.BankTagsPlace.MIXED), new ArrayList<>(), true, true)));
+	}
+
+	@Test
+	public void bankTagsGoWhereTheyAreToldInSections()
+	{
+		final List<SetupSection> sections = Collections.singletonList(new SetupSection("Bossing", null, Collections.singletonList("Zulrah")));
+		final List<String> recent = Collections.singletonList("Cerberus");
+		assertEquals("[Recent] Cerberus* [Bossing] Zulrah [Unassigned] Araxxor Vorkath barrows Cerberus [Bank tags] Clues Zulrah",
+			describe(SetupRepository.group(arranged(SetupPickerConfig.BankTagsPlace.AFTER), sections, true, true, recent, true,
+				SetupPickerConfig.BankTagsPlace.AFTER)));
+		// before the sections, but still after the recently used
+		assertEquals("[Recent] Cerberus* [Bank tags] Clues Zulrah [Bossing] Zulrah [Unassigned] Araxxor Vorkath barrows Cerberus",
+			describe(SetupRepository.group(arranged(SetupPickerConfig.BankTagsPlace.BEFORE), sections, true, true, recent, true,
+				SetupPickerConfig.BankTagsPlace.BEFORE)));
+		// with the setups in no section
+		assertEquals("[Recent] Cerberus* [Bossing] Zulrah [Unassigned] Araxxor Vorkath barrows Cerberus Clues Zulrah",
+			describe(SetupRepository.group(arranged(SetupPickerConfig.BankTagsPlace.MIXED), sections, true, true, recent, true,
+				SetupPickerConfig.BankTagsPlace.MIXED)));
+
+		// grouped without any sections in use: mixed in needs no headings to keep them apart
+		assertEquals("Araxxor Vorkath barrows Cerberus Clues Zulrah Zulrah",
+			describe(SetupRepository.group(arranged(SetupPickerConfig.BankTagsPlace.MIXED), new ArrayList<>(), true, true,
+				Collections.emptyList(), true, SetupPickerConfig.BankTagsPlace.MIXED)));
+		assertEquals("[Bank tags] Clues Zulrah [Inventory Setups] Araxxor Vorkath barrows Cerberus Zulrah",
+			describe(SetupRepository.group(arranged(SetupPickerConfig.BankTagsPlace.BEFORE), new ArrayList<>(), true, true,
+				Collections.emptyList(), true, SetupPickerConfig.BankTagsPlace.BEFORE)));
+	}
+
 	@Test
 	public void setupsAndBankTagsGetHeadingsWithoutSections()
 	{

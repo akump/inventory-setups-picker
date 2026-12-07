@@ -146,6 +146,8 @@ public class PickerPreviewTest
 			new SetupSection("Slayer", null, Arrays.asList("Slayer melee", "Slayer range", "Slayer burst", "Vorkath (dhcb)")));
 		docked.setRows(SetupRepository.group(setups(), sections, false, true, Arrays.asList("Barrows", "Zulrah")), setups().size());
 		docked.setActiveSetup("Zulrah");
+		// one section collapsed, for both of the headings' arrows
+		docked.setCollapsedSections(java.util.Collections.singleton(PickerRow.header(sections.get(1)).getCollapseKey()));
 		final PickerLayout dockedLayout = PickerLayout.compute(bank, WIDTH, true, 160, false, true,
 			docked.view().getRows().size(), PickerLayout.ROW_HEIGHT_ICONS, 0);
 		docked.setVisibleRows(dockedLayout.getVisibleRows());
@@ -153,6 +155,14 @@ public class PickerPreviewTest
 		final Rectangle hovered = dockedLayout.getRow(3);
 		new PickerPainter(PickerTheme.DEFAULT).paint(g, dockedLayout, docked.view(), new Point(hovered.x + 20, hovered.y + 5), ICONS,
 			FontManager.getRunescapeSmallFont(), "");
+
+		// The same list with dragging turned off, in the bank's place: no grip in the title bar
+		final PickerLayout fixed = PickerLayout.compute(bank, WIDTH, true, 160, false, true,
+			docked.view().getRows().size(), PickerLayout.ROW_HEIGHT_ICONS, 0);
+		g.translate(bank.x + 10 - fixed.getBounds().x, 0);
+		new PickerPainter(PickerTheme.DEFAULT, "Setups", null, false).paint(g, fixed, docked.view(), null, ICONS,
+			FontManager.getRunescapeSmallFont(), "");
+		g.translate(-(bank.x + 10 - fixed.getBounds().x), 0);
 
 		// Collapsed, on the bank's other side here so both can be seen: a narrow upright tab
 		final PickerLayout collapsed = PickerLayout.compute(bank, WIDTH, false, 160, true, true,
@@ -655,6 +665,28 @@ public class PickerPreviewTest
 		// fewer setups than the limit, or less room than it, and it is no taller than it has to be
 		assertEquals(3, PickerLayout.compute(bank, WIDTH, true, 160, false, true, 3, 20, 5).getVisibleRows());
 		assertEquals(12, PickerLayout.compute(bank, WIDTH, true, 160, false, true, 30, 20, 40).getVisibleRows());
+	}
+
+	@Test
+	public void draggedPopupGoesWhereItIsPutAndStaysOnTheCanvas()
+	{
+		final Rectangle canvas = new Rectangle(WIDTH, 500);
+		final PickerLayout home = PickerLayout.computePalette(canvas, 240, 30, 20, 10, PickerLayout.Frame.FLAT);
+		assertEquals(home.getBounds(), PickerLayout.computePalette(canvas, 240, 30, 20, 10, PickerLayout.Frame.FLAT, null).getBounds());
+
+		final PickerLayout moved = PickerLayout.computePalette(canvas, 240, 30, 20, 10, PickerLayout.Frame.FLAT, new Point(-100, 50));
+		assertEquals(new Point(home.getBounds().x - 100, home.getBounds().y + 50), moved.getBounds().getLocation());
+		assertEquals(home.getBounds().getSize(), moved.getBounds().getSize());
+
+		// all of it stays on the canvas, even at its tallest
+		final PickerLayout far = PickerLayout.computePalette(canvas, 240, 30, 20, 10, PickerLayout.Frame.FLAT, new Point(9000, 9000));
+		assertEquals(WIDTH - 240, far.getBounds().x);
+		assertEquals(500, far.getBounds().y + far.getBounds().height);
+		// and with fewer rows matching it doesn't move, staying where the full list would be
+		final PickerLayout fewer = PickerLayout.computePalette(canvas, 240, 2, 20, 10, PickerLayout.Frame.FLAT, new Point(9000, 9000));
+		assertEquals(far.getBounds().getLocation(), fewer.getBounds().getLocation());
+		assertEquals(new Point(0, 0),
+			PickerLayout.computePalette(canvas, 240, 30, 20, 10, PickerLayout.Frame.FLAT, new Point(-9000, -9000)).getBounds().getLocation());
 	}
 
 	@Test

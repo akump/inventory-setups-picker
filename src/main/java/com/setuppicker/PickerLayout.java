@@ -96,16 +96,32 @@ public final class PickerLayout
 	public static PickerLayout computePalette(Rectangle area, int width, int setupCount, int rowHeight, int maxRows,
 		Frame frame)
 	{
+		return computePalette(area, width, setupCount, rowHeight, maxRows, frame, null);
+	}
+
+	/**
+	 * The hotkey-opened popup, moved from where it starts out, but no further than keeps it on the canvas.
+	 *
+	 * @param offset how far it has been dragged from where it starts out, or null for not at all
+	 */
+	public static PickerLayout computePalette(Rectangle area, int width, int setupCount, int rowHeight, int maxRows,
+		Frame frame, Point offset)
+	{
 		// the frame goes round the width asked for, so that what's inside has as much room whatever draws it
 		width = Math.min(width + 2 * frame.edge, area.width);
 		final int chrome = HEADER_HEIGHT + SEARCH_HEIGHT + FOOTER_HEIGHT + 4 * PADDING + 2 * frame.edge + frame.divider;
 		final int fittingRows = Math.max(1, (area.height - chrome) / rowHeight);
 		final int visibleRows = Math.max(1, Math.min(setupCount, Math.min(maxRows, fittingRows)));
 
-		final int x = area.x + (area.width - width) / 2;
 		// Anchored where it would sit with a full list, so it doesn't jump around as typing narrows the results
 		final int fullHeight = chrome + Math.min(maxRows, fittingRows) * rowHeight;
-		final int y = area.y + Math.max(0, Math.min(area.height / 6, area.height - fullHeight));
+		int x = area.x + (area.width - width) / 2;
+		int y = area.y + Math.max(0, Math.min(area.height / 6, area.height - fullHeight));
+		if (offset != null)
+		{
+			x = Math.max(area.x, Math.min(x + offset.x, area.x + area.width - width));
+			y = Math.max(area.y, Math.min(y + offset.y, area.y + area.height - fullHeight));
+		}
 
 		final Rectangle title = new Rectangle(x + frame.edge, y + frame.edge, width - 2 * frame.edge, HEADER_HEIGHT);
 		final Rectangle header = new Rectangle(x, y, width, frame.edge + HEADER_HEIGHT);

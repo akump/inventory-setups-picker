@@ -41,6 +41,10 @@ public class SetupPickerOverlay extends Overlay
 	private volatile Rectangle canvas;
 	// While the list beside the bank is being dragged: where its corner is from the bank's. Else null.
 	private volatile Point dragOffset;
+	// Where the popup's corner is when it hasn't been moved, in the last rendered frame that had the popup
+	private volatile Point popupHome;
+	// While the popup is being dragged: how far its corner is from there. Else null.
+	private volatile Point popupDrag;
 
 	@Inject
 	SetupPickerOverlay(Client client, SetupPickerConfig config, PickerModel model, ItemManager itemManager,
@@ -75,13 +79,25 @@ public class SetupPickerOverlay extends Overlay
 		layout = null;
 		mouse = null;
 		dragOffset = null;
+		popupDrag = null;
 	}
 
 	/**
-	 * Show the list beside the bank with its top left corner here on the canvas, while it is being dragged.
+	 * Show the list beside the bank, or the popup if that's what is showing, with its top left corner here on the
+	 * canvas, while it is being dragged.
 	 */
 	public void dragTo(Point corner)
 	{
+		final PickerLayout shown = layout;
+		final Point home = popupHome;
+		if (shown != null && shown.isPalette())
+		{
+			if (home != null)
+			{
+				popupDrag = new Point(corner.x - home.x, corner.y - home.y);
+			}
+			return;
+		}
 		final Rectangle bank = bankBounds;
 		if (bank != null)
 		{
@@ -107,11 +123,27 @@ public class SetupPickerOverlay extends Overlay
 	}
 
 	/**
-	 * Go back to showing the list where it is saved as being.
+	 * How far the popup has been dragged from where it starts out, as far as it could go on the canvas, for saving.
+	 * Null if it hasn't been.
+	 */
+	public Point getPopupDragOffset()
+	{
+		final PickerLayout shown = layout;
+		final Point home = popupHome;
+		if (popupDrag == null || shown == null || !shown.isPalette() || home == null)
+		{
+			return null;
+		}
+		return new Point(shown.getBounds().x - home.x, shown.getBounds().y - home.y);
+	}
+
+	/**
+	 * Go back to showing the list, and the popup, where they are saved as being.
 	 */
 	public void endDrag()
 	{
 		dragOffset = null;
+		popupDrag = null;
 	}
 
 	/**
@@ -135,8 +167,12 @@ public class SetupPickerOverlay extends Overlay
 		boolean notesOnLeft = false;
 		if (view.isPaletteOpen())
 		{
-			newLayout = PickerLayout.computePalette(new Rectangle(client.getCanvasWidth(), client.getCanvasHeight()),
-				PALETTE_WIDTH, view.getRows().size(), rowHeight, config.popupRows(), frame);
+			final Rectangle area = new Rectangle(client.getCanvasWidth(), client.getCanvasHeight());
+			popupHome = PickerLayout.computePalette(area, PALETTE_WIDTH, view.getRows().size(), rowHeight,
+				config.popupRows(), frame).getBounds().getLocation();
+			final Point dragged = popupDrag;
+			newLayout = PickerLayout.computePalette(area, PALETTE_WIDTH, view.getRows().size(), rowHeight,
+				config.popupRows(), frame, dragged != null ? dragged : config.popupOffset());
 		}
 		else
 		{
@@ -175,7 +211,7 @@ public class SetupPickerOverlay extends Overlay
 		// unless the picker has since moved out from under it
 		final Point hover = hidden != null && newLayout.getBounds().contains(hidden) ? hidden : (seen == null ? null : new Point(seen.getX(), seen.getY()));
 		final String title = config.source() == SetupPickerConfig.Source.BANK_TAGS ? "Bank tags" : "Setups";
-		final PickerPainter painter = new PickerPainter(style.getTheme(), title, style.getSkin());
+		final PickerPainter painter = new PickerPainter(style.getTheme(), title, style.getSkin(), config.draggable());
 		final PickerModel.View clamped = model.view();
 		painter.paint(graphics, newLayout, clamped,
 			hover,

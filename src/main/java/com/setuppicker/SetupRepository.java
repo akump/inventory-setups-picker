@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.EquipmentInventorySlot;
@@ -204,6 +205,36 @@ public class SetupRepository
 	}
 
 	/**
+	 * The sections collapsed in the lists, by {@link PickerRow#getCollapseKey}, as saved by {@link #saveCollapsedSections}.
+	 */
+	public Set<String> loadCollapsedSections()
+	{
+		try
+		{
+			final String[] keys = gson.fromJson(configManager.getConfiguration(SetupPickerConfig.GROUP, SetupPickerConfig.KEY_COLLAPSED_SECTIONS), String[].class);
+			return keys == null ? Collections.emptySet() : new HashSet<>(Arrays.asList(keys));
+		}
+		catch (RuntimeException e)
+		{
+			log.debug("Couldn't read the collapsed sections", e);
+			return Collections.emptySet();
+		}
+	}
+
+	public void saveCollapsedSections(Set<String> keys)
+	{
+		if (keys.isEmpty())
+		{
+			configManager.unsetConfiguration(SetupPickerConfig.GROUP, SetupPickerConfig.KEY_COLLAPSED_SECTIONS);
+		}
+		else
+		{
+			// sorted, so the same sections always save the same
+			configManager.setConfiguration(SetupPickerConfig.GROUP, SetupPickerConfig.KEY_COLLAPSED_SECTIONS, gson.toJson(new TreeSet<>(keys)));
+		}
+	}
+
+	/**
 	 * Builds the list entry for a setup from its saved json. The name comes from the API, so a setup whose
 	 * json is missing or unreadable still gets listed, just without its icon, color, favorite flag and notes.
 	 */
@@ -329,13 +360,40 @@ public class SetupRepository
 		return group(setups, sections, alphabetical, favoritesFirst, recent, false);
 	}
 
-	/**
-	 * @param grouped whether the list is to be grouped. With setups and bank tags both listed, they then go under
-	 *                headings of their own even when no sections are in use.
-	 */
 	static List<PickerRow> group(List<SetupEntry> setups, List<SetupSection> sections, boolean alphabetical, boolean favoritesFirst,
 		List<String> recent, boolean grouped)
 	{
+		return group(setups, sections, alphabetical, favoritesFirst, recent, grouped, SetupPickerConfig.BankTagsPlace.AFTER);
+	}
+
+	/**
+	 * Setups and bank tags in one list, each already in order, put together the way chosen for them.
+	 */
+	static List<SetupEntry> arrange(List<SetupEntry> setups, List<SetupEntry> bankTags, boolean alphabetical,
+		boolean favoritesFirst, SetupPickerConfig.BankTagsPlace place)
+	{
+		final List<SetupEntry> all = new ArrayList<>(setups.size() + bankTags.size());
+		if (place == SetupPickerConfig.BankTagsPlace.BEFORE)
+		{
+			all.addAll(bankTags);
+			all.addAll(setups);
+			return all;
+		}
+		all.addAll(setups);
+		all.addAll(bankTags);
+		return place == SetupPickerConfig.BankTagsPlace.MIXED ? sort(all, alphabetical, favoritesFirst) : all;
+	}
+
+	/**
+	 * @param grouped whether the list is to be grouped. With setups and bank tags both listed, they then go under
+	 *                headings of their own even when no sections are in use, unless they are to be mixed in.
+	 * @param place   where bank tags go when the list is in sections: under their own heading after the sections
+	 *                or before them, or with the setups that aren't in a section
+	 */
+	static List<PickerRow> group(List<SetupEntry> setups, List<SetupSection> sections, boolean alphabetical, boolean favoritesFirst,
+		List<String> recent, boolean grouped, SetupPickerConfig.BankTagsPlace place)
+	{
+		final boolean mixed = place == SetupPickerConfig.BankTagsPlace.MIXED;
 		final Map<String, SetupEntry> byKey = new HashMap<>();
 		for (SetupEntry setup : setups)
 		{
@@ -376,7 +434,7 @@ public class SetupRepository
 			hasSetups |= !setup.isBankTag();
 			hasBankTags |= setup.isBankTag();
 		}
-		final boolean sectioned = inSections || (grouped && hasSetups && hasBankTags);
+		final boolean sectioned = inSections || (grouped && hasSetups && hasBankTags && !mixed);
 
 		final List<PickerRow> recentRows = new ArrayList<>();
 		for (String key : recent)
@@ -400,6 +458,8 @@ public class SetupRepository
 			}
 			rows.addAll(0, recentRows);
 		}
+		// where the bank tags' heading goes when they come before the sections: just below the recent ones
+		final int top = recentRows.size();
 
 		if (!sectioned)
 		{
@@ -412,20 +472,31 @@ public class SetupRepository
 			}
 			return rows;
 		}
-		addUnder(rows, inSections ? PickerRow.UNASSIGNED : PickerRow.SETUPS, setups, assigned, false);
-		addUnder(rows, PickerRow.BANK_TAGS, setups, assigned, true);
+		if (mixed)
+		{
+			// only in sections here, and the bank tags are in none of them
+			rows.addAll(under(PickerRow.UNASSIGNED, setups, assigned, null));
+			return rows;
+		}
+		rows.addAll(under(inSections ? PickerRow.UNASSIGNED : PickerRow.SETUPS, setups, assigned, false));
+		rows.addAll(place == SetupPickerConfig.BankTagsPlace.BEFORE ? top : rows.size(),
+			under(PickerRow.BANK_TAGS, setups, assigned, true));
 		return rows;
 	}
 
 	/**
-	 * Lists the setups that aren't in a section, or the bank tags, under a heading that is left out if there are none.
+	 * The setups that aren't in a section, or the bank tags, or both, under a heading that is left out if there are
+	 * none.
+	 *
+	 * @param bankTags true for just the bank tags, false for just the setups, null for both
 	 */
-	private static void addUnder(List<PickerRow> rows, PickerRow heading, List<SetupEntry> setups, Set<String> assigned, boolean bankTags)
+	private static List<PickerRow> under(PickerRow heading, List<SetupEntry> setups, Set<String> assigned, Boolean bankTags)
 	{
+		final List<PickerRow> rows = new ArrayList<>();
 		boolean headed = false;
 		for (SetupEntry setup : setups)
 		{
-			if (setup.isBankTag() != bankTags || assigned.contains(setup.getKey()))
+			if (bankTags != null && setup.isBankTag() != bankTags || assigned.contains(setup.getKey()))
 			{
 				continue;
 			}
@@ -436,6 +507,7 @@ public class SetupRepository
 			}
 			rows.add(PickerRow.of(setup));
 		}
+		return rows;
 	}
 
 	private static int itemIdAt(JsonArray items, int index)

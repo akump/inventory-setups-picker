@@ -35,6 +35,12 @@ normally change.
 If a setup is already open, the popup starts with it selected, so hotkey + `Enter` closes it. Turn off **Start on
 open setup** to always start at the top.
 
+The popup opens at the top of the game screen. Drag its title bar to put it somewhere else; it opens there from then
+on. Right-click the title bar to put it back.
+
+With **Hotkey searches bank list** on, pressing the hotkey while the bank is open goes to the search box of the list
+beside the bank instead of opening the popup.
+
 <img src="docs/popup.png" alt="The hotkey popup open over the bank in game, with the open setup selected" width="700">
 
 ## Beside the bank
@@ -43,7 +49,8 @@ While the bank is open, the same list sits next to it. Click a setup to open it 
 the search box to filter, scroll with the mouse wheel, and click the title bar to collapse it.
 
 - **Moving it**: drag the title bar (by the six-dot grip) anywhere. It stays where you leave it relative to the
-  bank. Right-click the title bar, or change **Bank side**, to put it back.
+  bank. Right-click the title bar, or change **Bank side**, to put it back. Turn off **Draggable** to hide the grips
+  and keep the list and the popup where they are.
 - **Collapsing**: collapsed, the list shrinks to its title bar, or with **Vertical when collapsed** to a narrow
   upright tab against the bank.
 - **Small clients**: set **Max rows** to stop the list running down over the inventory.
@@ -55,6 +62,10 @@ the search box to filter, scroll with the mouse wheel, and click the title bar t
 If you sort your setups into sections in Inventory Setups, both lists group them the same way, in the side panel's
 order, with everything else under "Unassigned". A setup in several sections is listed under each, and typing a
 section's name lists all of its setups. Turn off **Group by section** for one flat list.
+
+Click a section's name to collapse it to just its heading, and again to expand it; the lists remember which are
+collapsed. In the popup, `Left` collapses the section you're in and `Right` (or `Enter`) expands a collapsed one.
+Searching still finds setups in collapsed sections.
 
 With **Sections as pages**, the lists show just the sections. Open one (click, or `Enter`) to see its setups; go
 back by clicking its name or pressing `Left` / `Backspace` in an empty search box. Searching on a section's page
@@ -69,7 +80,8 @@ plugin, or both. Picking a bank tag opens it with its layout, just like clicking
 
 With both listed, each row is marked as a setup (a little person) or a bank tag (a tag). Bank tags go under their
 own "Bank tags" heading when the list is grouped by section; if none of your sections has a setup in it, your setups
-go under an "Inventory Setups" heading so the two stay apart. Turn off **Group by section** to mix them in one list.
+go under an "Inventory Setups" heading so the two stay apart. The **Bank tags** setting puts them after your setups
+(default), before them, or mixed in with them, sorted the same way.
 Tags opened from their tabs count as recently used.
 
 <img src="docs/bank-tags.png" alt="Setups and bank tags listed together, under Recent, Bossing, Unassigned and Bank tags headings" width="200">
@@ -135,6 +147,7 @@ they do to the lists too. Only the accent and text colors are used in this mode.
 | --- | --- | --- |
 | List | Inventory Setups | List Inventory Setups, Bank Tags, or both. |
 | Show tips | On | Mention once in the chatbox an option that would do more with a setup you've opened. See [Tips](#tips). |
+| Draggable | On | Let the popup and the list beside the bank be dragged by their title bars, with a grip showing for it. |
 
 **Hotkey popup**
 
@@ -144,6 +157,7 @@ they do to the lists too. Only the accent and text colors are used in this mode.
 | Require Ctrl/Cmd | On | Require Cmd (Mac) or Ctrl (Windows/Linux) with the hotkey. Follows Platform Keys when it's on. |
 | Start on open setup | On | Open the popup with the open setup selected. |
 | Popup rows | 10 | Rows the popup shows before scrolling. |
+| Hotkey searches bank list | Off | With the bank open, the hotkey goes to the search box of the list beside it instead. |
 
 **Display**
 
@@ -163,6 +177,7 @@ they do to the lists too. Only the accent and text colors are used in this mode.
 | Group by section | On | Group setups under their Inventory Setups sections. |
 | Sections as pages | Off | List just the sections, and open one to see its setups. |
 | Fuzzy search | On | Allow typos and skipped letters when nothing matches as typed. |
+| Bank tags | After setups | With both listed, put bank tags after the setups, before them, or mixed in with them. |
 
 **In bank**
 

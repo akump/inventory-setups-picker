@@ -2,8 +2,10 @@ package com.setuppicker;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * State of the picker. Written from the client thread (setup data, rendering) and the AWT thread
@@ -32,11 +34,15 @@ public class PickerModel
 		private final boolean mixed;
 		private final boolean scrollbarDragged;
 		private final boolean notesShown;
+		private final boolean collapsible;
+		private final Set<String> collapsedSections;
 
 		private View(List<PickerRow> rows, int total, String activeSetup, String activeBankTag, boolean mixed, String query,
 			boolean searchFocused, boolean paletteOpen, boolean sectionPages, int scroll, int selected, boolean querySelected,
-			int caret, boolean scrollbarDragged, boolean notesShown)
+			int caret, boolean scrollbarDragged, boolean notesShown, boolean collapsible, Set<String> collapsedSections)
 		{
+			this.collapsible = collapsible;
+			this.collapsedSections = collapsedSections;
 			this.notesShown = notesShown;
 			this.scrollbarDragged = scrollbarDragged;
 			this.activeBankTag = activeBankTag;
@@ -151,6 +157,23 @@ public class PickerModel
 		}
 
 		/**
+		 * Whether section headings can be picked to collapse or expand their sections: the setups are grouped by
+		 * section, not on pages, and not being searched.
+		 */
+		public boolean isCollapsible()
+		{
+			return collapsible;
+		}
+
+		/**
+		 * Whether this heading's section is collapsed, its setups left out of the list while it isn't searched.
+		 */
+		public boolean isCollapsed(PickerRow header)
+		{
+			return header.isHeader() && collapsedSections.contains(header.getCollapseKey());
+		}
+
+		/**
 		 * Index into {@link #getRows()} of the first visible row.
 		 */
 		public int getScroll()
@@ -195,11 +218,94 @@ public class PickerModel
 	// heading of the section whose page is showing, or null for the list of sections
 	private PickerRow openSection;
 	private PickerRow sectionBeforePalette;
+	// the sections whose setups are left out of the list while it isn't searched, by PickerRow#getCollapseKey
+	private Set<String> collapsedSections = Collections.emptySet();
 
 	public synchronized View view()
 	{
 		return new View(filtered, total, activeSetup, activeBankTag, mixed, query, searchFocused, paletteOpen, isPaged(),
-			scroll, selected, querySelected, caret, scrollbarDragged, showNotes);
+			scroll, selected, querySelected, caret, scrollbarDragged, showNotes, isCollapsible(), collapsedSections);
+	}
+
+	/**
+	 * The sections to show collapsed, by {@link PickerRow#getCollapseKey}.
+	 */
+	public synchronized void setCollapsedSections(Set<String> keys)
+	{
+		if (!collapsedSections.equals(keys))
+		{
+			collapsedSections = Collections.unmodifiableSet(new HashSet<>(keys));
+			refilter(false);
+		}
+	}
+
+	/**
+	 * The sections shown collapsed, by {@link PickerRow#getCollapseKey}.
+	 */
+	public synchronized Set<String> getCollapsedSections()
+	{
+		return collapsedSections;
+	}
+
+	/**
+	 * Collapse a section to just its heading, or expand it again. Only while headings can be, see
+	 * {@link View#isCollapsible()}. The selection goes to the heading, or for one just expanded, to the first
+	 * setup under it.
+	 *
+	 * @param header the section's heading, from the rows of a {@link View}
+	 * @return whether anything changed
+	 */
+	public synchronized boolean setSectionCollapsed(PickerRow header, boolean collapsed)
+	{
+		if (!isCollapsible() || !header.isHeader() || collapsedSections.contains(header.getCollapseKey()) == collapsed)
+		{
+			return false;
+		}
+		final Set<String> keys = new HashSet<>(collapsedSections);
+		if (collapsed)
+		{
+			keys.add(header.getCollapseKey());
+		}
+		else
+		{
+			keys.remove(header.getCollapseKey());
+		}
+		collapsedSections = Collections.unmodifiableSet(keys);
+		refilter(false);
+		for (int i = 0; i < filtered.size(); i++)
+		{
+			if (filtered.get(i).isHeader() && filtered.get(i).sameSection(header))
+			{
+				selected = i;
+				clamp();
+				if (i < scroll)
+				{
+					scroll = i;
+				}
+				else if (selected >= scroll + visibleRows)
+				{
+					scroll = selected - visibleRows + 1;
+				}
+				break;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * The heading of the section the keyboard selection is in, or is on. Null when nothing is selected or
+	 * the setups aren't in sections.
+	 */
+	public synchronized PickerRow getSelectedSection()
+	{
+		for (int i = Math.min(selected, filtered.size() - 1); i >= 0; i--)
+		{
+			if (filtered.get(i).isHeader())
+			{
+				return filtered.get(i);
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -637,7 +743,7 @@ public class PickerModel
 		}
 		else if (query.isEmpty())
 		{
-			filtered = rows;
+			filtered = collapsedSections.isEmpty() || !isGrouped() ? rows : collapse();
 		}
 		else
 		{
@@ -671,7 +777,45 @@ public class PickerModel
 	 */
 	private boolean isPaged()
 	{
-		return sectionPages && !rows.isEmpty() && rows.get(0).isHeader();
+		return sectionPages && isGrouped();
+	}
+
+	/**
+	 * Whether the setups are listed under headings.
+	 */
+	private boolean isGrouped()
+	{
+		return !rows.isEmpty() && rows.get(0).isHeader();
+	}
+
+	/**
+	 * Whether headings can be picked to collapse or expand their sections.
+	 */
+	private boolean isCollapsible()
+	{
+		return isGrouped() && !isPaged() && query.isEmpty();
+	}
+
+	/**
+	 * All the rows, but for the setups of the collapsed sections.
+	 */
+	private List<PickerRow> collapse()
+	{
+		final List<PickerRow> shown = new ArrayList<>(rows.size());
+		boolean collapsed = false;
+		for (PickerRow row : rows)
+		{
+			if (row.isHeader())
+			{
+				collapsed = collapsedSections.contains(row.getCollapseKey());
+				shown.add(row);
+			}
+			else if (!collapsed)
+			{
+				shown.add(row);
+			}
+		}
+		return Collections.unmodifiableList(shown);
 	}
 
 	/**
@@ -758,16 +902,21 @@ public class PickerModel
 		selected = Math.max(0, Math.min(selected, filtered.size() - 1));
 		if (isSkipped(selected))
 		{
-			// a heading always has a setup below it
+			// a heading that isn't collapsed always has a setup below it
 			selected++;
 		}
 	}
 
 	/**
-	 * Whether the row is a heading that the selection can't rest on.
+	 * Whether the row is a heading that the selection can't rest on. A collapsed section's heading has nothing
+	 * under it, so the selection can rest there, for it to be expanded.
 	 */
 	private boolean isSkipped(int index)
 	{
-		return !isPaged() && index >= 0 && index < filtered.size() && filtered.get(index).isHeader();
+		if (isPaged() || index < 0 || index >= filtered.size() || !filtered.get(index).isHeader())
+		{
+			return false;
+		}
+		return !(isCollapsible() && collapsedSections.contains(filtered.get(index).getCollapseKey()));
 	}
 }

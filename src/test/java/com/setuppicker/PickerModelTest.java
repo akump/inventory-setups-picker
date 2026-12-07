@@ -296,6 +296,90 @@ public class PickerModelTest
 	}
 
 	@Test
+	public void collapsedSectionsListJustTheirHeadings()
+	{
+		setSectionedRows();
+		assertTrue(model.view().isCollapsible());
+		final PickerRow bossing = model.view().getRows().get(0);
+		assertTrue(model.setSectionCollapsed(bossing, true));
+		assertEquals(Arrays.asList("[Bossing]", "[Slayer]", "Slayer melee", "Vorkath", "[Unassigned]", "Barrows"), rowNames());
+		assertTrue(model.view().isCollapsed(model.view().getRows().get(0)));
+		assertFalse(model.view().isCollapsed(model.view().getRows().get(1)));
+		// already collapsed
+		assertFalse(model.setSectionCollapsed(bossing, true));
+
+		// kept through a reload of the setups
+		setSectionedRows();
+		assertEquals("[Slayer]", rowNames().get(1));
+
+		assertTrue(model.setSectionCollapsed(bossing, false));
+		assertEquals(Arrays.asList("[Bossing]", "Vorkath", "Zulrah", "[Slayer]", "Slayer melee", "Vorkath", "[Unassigned]", "Barrows"), rowNames());
+		assertTrue(model.getCollapsedSections().isEmpty());
+	}
+
+	@Test
+	public void searchingFindsSetupsInCollapsedSections()
+	{
+		setSectionedRows();
+		model.setSectionCollapsed(model.view().getRows().get(0), true);
+		model.openPalette();
+		type("zul");
+		assertEquals(Arrays.asList("[Bossing]", "Zulrah"), rowNames());
+		// headings of a search aren't for collapsing
+		assertFalse(model.view().isCollapsible());
+		assertFalse(model.setSectionCollapsed(model.view().getRows().get(0), false));
+
+		model.resetSearch();
+		assertEquals("[Slayer]", rowNames().get(1));
+	}
+
+	@Test
+	public void selectionRestsOnCollapsedHeadings()
+	{
+		setSectionedRows();
+		model.setSectionCollapsed(model.view().getRows().get(3), true);
+		model.openPalette();
+		assertEquals(Arrays.asList("[Bossing]", "Vorkath", "Zulrah", "[Slayer]", "[Unassigned]", "Barrows"), rowNames());
+
+		model.moveSelection(2);
+		assertEquals("Slayer", model.getSelectedRow().getSectionName());
+		assertNull(model.getSelectedSetup());
+		// over the expanded heading below it, onto the setup
+		model.moveSelection(1);
+		assertEquals("Barrows", model.getSelectedSetup().getName());
+		model.moveSelection(-1);
+		assertEquals("Slayer", model.getSelectedRow().getSectionName());
+
+		// expanding it leaves the selection on its first setup
+		assertTrue(model.setSectionCollapsed(model.getSelectedRow(), false));
+		assertEquals("Slayer melee", model.getSelectedSetup().getName());
+
+		// collapsing the section the selection is in leaves it on the heading
+		assertEquals("Slayer", model.getSelectedSection().getSectionName());
+		model.setSectionCollapsed(model.getSelectedSection(), true);
+		assertEquals("Slayer", model.getSelectedRow().getSectionName());
+		assertEquals(3, model.view().getSelected());
+	}
+
+	@Test
+	public void collapsingIsLeftToPagesWhenSectionsArePages()
+	{
+		setSectionedRows();
+		model.setCollapsedSections(new java.util.HashSet<>(Arrays.asList(model.view().getRows().get(0).getCollapseKey())));
+		model.setSectionPages(true);
+		assertFalse(model.view().isCollapsible());
+		model.openSection(model.view().getRows().get(0));
+		assertEquals(Arrays.asList("<Bossing>", "Vorkath", "Zulrah"), rowNames());
+	}
+
+	@Test
+	public void aSectionNamedLikeABuiltInHeadingCollapsesOnItsOwn()
+	{
+		assertFalse(PickerRow.header(new SetupSection("Unassigned", null, new ArrayList<>())).getCollapseKey()
+			.equals(PickerRow.UNASSIGNED.getCollapseKey()));
+	}
+
+	@Test
 	public void sectionsOpenAsPages()
 	{
 		setSectionedRows();

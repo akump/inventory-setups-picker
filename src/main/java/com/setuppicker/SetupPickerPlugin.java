@@ -388,6 +388,18 @@ public class SetupPickerPlugin extends Plugin
 		}
 	}
 
+	/**
+	 * Collapse a section of the list to its heading, or expand it again, and remember that.
+	 */
+	void setSectionCollapsed(PickerRow header, boolean collapsed)
+	{
+		if (model.setSectionCollapsed(header, collapsed))
+		{
+			// a config change of this plugin's, which reloads the list, the same as it is now
+			repository.saveCollapsedSections(model.getCollapsedSections());
+		}
+	}
+
 	void setCollapsed(boolean collapsed)
 	{
 		configManager.setConfiguration(SetupPickerConfig.GROUP, SetupPickerConfig.KEY_COLLAPSED, collapsed);
@@ -397,6 +409,21 @@ public class SetupPickerPlugin extends Plugin
 	 * @param offset where the list beside the bank has been dragged to, from the bank's top left corner, or null
 	 *               to put it back at the bank's side
 	 */
+	/**
+	 * @param offset how far the popup has been dragged from where it starts out, or null to put it back there
+	 */
+	void setPopupOffset(Point offset)
+	{
+		if (offset == null)
+		{
+			configManager.unsetConfiguration(SetupPickerConfig.GROUP, SetupPickerConfig.KEY_POPUP_OFFSET);
+		}
+		else
+		{
+			configManager.setConfiguration(SetupPickerConfig.GROUP, SetupPickerConfig.KEY_POPUP_OFFSET, offset);
+		}
+	}
+
 	void setBankOffset(Point offset)
 	{
 		if (offset == null)
@@ -423,14 +450,14 @@ public class SetupPickerPlugin extends Plugin
 				final SetupPickerConfig.Source source = config.source();
 				final boolean setupsOn = isPluginEnabled(INVENTORY_SETUPS_PLUGIN_NAME);
 				final boolean bankTagsOn = isPluginEnabled(BANK_TAGS_PLUGIN_NAME);
-				final List<SetupEntry> setups = new ArrayList<>();
+				final List<SetupEntry> loaded = new ArrayList<>();
 				// whatever is listed, the open setup's spellbook can be shown on the bank
 				final Map<String, Integer> spellbooks = new HashMap<>();
 				for (SetupEntry setup : repository.loadSetups(config.alphabetical(), config.favoritesFirst()))
 				{
 					if (source.hasSetups())
 					{
-						setups.add(setup);
+						loaded.add(setup);
 					}
 					if (setup.getSpellbook() != SetupEntry.NO_SPELLBOOK)
 					{
@@ -441,25 +468,29 @@ public class SetupPickerPlugin extends Plugin
 				// editing the open setup rewrites its saved json, which brings a refresh
 				differencesOverlay.setHighlight(repository.loadHighlight(model.view().getActiveSetup()));
 				final Map<String, String> tagNames = new HashMap<>();
+				final List<SetupEntry> bankTags = new ArrayList<>();
 				// its tabs stay saved while Bank Tags is off, but can't be opened
 				if (source.hasBankTags() && bankTagsOn)
 				{
 					for (SetupEntry tag : repository.loadBankTags())
 					{
-						setups.add(tag);
+						bankTags.add(tag);
 						tagNames.put(Text.standardize(tag.getName()), tag.getName());
 					}
-					SetupRepository.sort(setups, config.alphabetical(), config.favoritesFirst());
+					SetupRepository.sort(bankTags, config.alphabetical(), config.favoritesFirst());
 				}
 				bankTagNames = tagNames;
+				final List<SetupEntry> setups = SetupRepository.arrange(loaded, bankTags, config.alphabetical(),
+					config.favoritesFirst(), config.bankTagsPlace());
 				final List<SetupSection> sections = config.groupBySection() && source.hasSetups()
 					? repository.loadSections() : Collections.emptyList();
 				model.setSectionPages(config.sectionPages());
+				model.setCollapsedSections(repository.loadCollapsedSections());
 				model.setFuzzySearch(config.fuzzySearch());
 				model.setShowNotes(config.showNotes());
 				model.setStartOnActiveSetup(config.startOnOpenSetup());
 				model.setRows(SetupRepository.group(setups, sections, config.alphabetical(), config.favoritesFirst(), recent,
-					config.groupBySection()), setups.size());
+					config.groupBySection(), config.bankTagsPlace()), setups.size());
 				overlay.setStatus(status(source, setupsOn, bankTagsOn));
 			});
 		}

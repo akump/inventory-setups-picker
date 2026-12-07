@@ -114,6 +114,7 @@ public final class PickerPainter
 	private final PickerTheme theme;
 	private final String title;
 	private final PickerSkin skin;
+	private final boolean draggable;
 
 	public PickerPainter(PickerTheme theme)
 	{
@@ -134,9 +135,18 @@ public final class PickerPainter
 	 */
 	public PickerPainter(PickerTheme theme, String title, PickerSkin skin)
 	{
+		this(theme, title, skin, true);
+	}
+
+	/**
+	 * @param draggable whether the list beside the bank can be dragged by its title bar, which then has a grip
+	 */
+	public PickerPainter(PickerTheme theme, String title, PickerSkin skin, boolean draggable)
+	{
 		this.theme = theme;
 		this.title = title;
 		this.skin = skin;
+		this.draggable = draggable;
 	}
 
 	/**
@@ -203,7 +213,8 @@ public final class PickerPainter
 			g.setColor(theme.getHeader());
 			g.fill(header);
 		}
-		final boolean hovered = !layout.isPalette() && mouse != null && layout.getHeader().contains(mouse);
+		// the title bar beside the bank collapses the list, and either can be dragged by it
+		final boolean hovered = (!layout.isPalette() || draggable) && mouse != null && layout.getHeader().contains(mouse);
 		if (hovered)
 		{
 			g.setColor(ROW_HOVER);
@@ -217,14 +228,20 @@ public final class PickerPainter
 			paintCollapsedTab(g, fm, header, counted);
 			return;
 		}
-		if (layout.isPalette())
+		if (!draggable)
 		{
 			text(g, counted, header.x + 7, baseline(fm, header), theme.getAccent());
+		}
+		else
+		{
+			// a grip, for the list being something that can be dragged by its title bar
+			mark(g, GRIP, header.x + 5, header.y + header.height / 2 - 5, hovered ? theme.getAccent() : theme.getMutedText());
+			text(g, counted, header.x + 16, baseline(fm, header), theme.getAccent());
+		}
+		if (layout.isPalette())
+		{
 			return;
 		}
-		// a grip, for the list beside the bank being something that can be dragged by its title bar
-		mark(g, GRIP, header.x + 5, header.y + header.height / 2 - 5, hovered ? theme.getAccent() : theme.getMutedText());
-		text(g, counted, header.x + 16, baseline(fm, header), theme.getAccent());
 
 		// collapse arrow: points down when open, right when collapsed
 		final int cx = header.x + header.width - 11;
@@ -344,7 +361,7 @@ public final class PickerPainter
 			final boolean selected = view.isSearchFocused() && index == view.getSelected();
 			if (rows.get(index).isHeader())
 			{
-				paintSectionHeader(g, fm, row, rows.get(index), view.isSectionPages(), hovered, selected);
+				paintSectionHeader(g, fm, row, rows.get(index), view, hovered, selected);
 				continue;
 			}
 			final SetupEntry setup = rows.get(index).getSetup();
@@ -430,11 +447,15 @@ public final class PickerPainter
 	}
 
 	/**
-	 * @param pickable the heading leads to the section's page, or back from it, so gets an arrow saying which
+	 * A heading that leads to the section's page, or back from it, gets an arrow saying which. One that
+	 * collapses or expands its section gets an arrow pointing down when it's expanded, and right when it's
+	 * collapsed, as the title bar's does.
 	 */
 	private void paintSectionHeader(Graphics2D g, FontMetrics fm, Rectangle row, PickerRow header,
-		boolean pickable, boolean hovered, boolean selected)
+		PickerModel.View view, boolean hovered, boolean selected)
 	{
+		final boolean collapsible = view.isCollapsible();
+		final boolean pickable = view.isSectionPages() || collapsible;
 		g.setColor(SECTION_BACKGROUND);
 		g.fill(row);
 		if (pickable && (hovered || selected))
@@ -458,6 +479,20 @@ public final class PickerPainter
 		{
 			paintArrow(g, textX, cy, -1, color);
 			textX += SECTION_ARROW_WIDTH + 4;
+		}
+		else if (collapsible)
+		{
+			// centered in the width of the arrow pointing down, the wider of the two
+			final int cx = textX + ARROW_DEPTH - 1;
+			if (view.isCollapsed(header))
+			{
+				arrowhead(g, cx - 2, cy, 1, 0, color);
+			}
+			else
+			{
+				arrowhead(g, cx, cy - 2, 0, 1, color);
+			}
+			textX += 2 * ARROW_DEPTH - 1 + 4;
 		}
 		else if (pickable)
 		{

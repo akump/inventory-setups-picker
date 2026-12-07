@@ -111,6 +111,15 @@ public final class PickerRow
 	}
 
 	/**
+	 * What a heading's section is saved by when it's collapsed: tells apart a section the user named after one
+	 * of the built-in headings from that heading.
+	 */
+	public String getCollapseKey()
+	{
+		return builtIn + ":" + sectionName;
+	}
+
+	/**
 	 * The setup on this row, or null for a heading.
 	 */
 	public SetupEntry getSetup()

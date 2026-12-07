@@ -17,9 +17,31 @@ public interface SetupPickerConfig extends Config
 	String GROUP = "setuppicker";
 	String KEY_COLLAPSED = "collapsed";
 	String KEY_RECENT = "recentSetups";
+	String KEY_COLLAPSED_SECTIONS = "collapsedSections";
 	String KEY_SEEN_VERSION = "lastSeenVersion";
 	String KEY_SIDE = "side";
 	String KEY_BANK_OFFSET = "bankOffset";
+	String KEY_POPUP_OFFSET = "popupOffset";
+
+	enum BankTagsPlace
+	{
+		AFTER("After setups"),
+		BEFORE("Before setups"),
+		MIXED("Mixed in");
+
+		private final String name;
+
+		BankTagsPlace(String name)
+		{
+			this.name = name;
+		}
+
+		@Override
+		public String toString()
+		{
+			return name;
+		}
+	}
 
 	enum Side
 	{
@@ -87,6 +109,19 @@ public interface SetupPickerConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "draggable",
+		name = "Draggable",
+		description = "Let the popup and the list beside the bank be dragged by their title bars, which show a grip of"
+			+ " dots for it. When off, the grips are gone and both stay where they are, where they were last dragged"
+			+ " to or where they start out. Right-clicking a title bar still puts it back where it started.",
+		position = 2
+	)
+	default boolean draggable()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Hotkey popup",
 		description = "The list that the hotkey opens anywhere in game",
@@ -145,6 +180,19 @@ public interface SetupPickerConfig extends Config
 	default int popupRows()
 	{
 		return 10;
+	}
+
+	@ConfigItem(
+		keyName = "hotkeySearchesBank",
+		name = "Hotkey searches bank list",
+		description = "While the bank is open with the list beside it, the hotkey goes to that list's search box"
+			+ " instead of opening the popup. Pressing it again leaves the search.",
+		section = popupSection,
+		position = 4
+	)
+	default boolean hotkeySearchesBank()
+	{
+		return false;
 	}
 
 	@ConfigSection(
@@ -244,8 +292,8 @@ public interface SetupPickerConfig extends Config
 		name = "Group by section",
 		description = "List setups under the sections you put them in in Inventory Setups, with the rest under Unassigned."
 			+ " Typing a section's name lists its setups. Bank tags have no sections, so they are all listed"
-			+ " under Bank tags, and with no sections in use, setups go under Inventory Setups. When off, everything"
-			+ " is in one list.",
+			+ " under Bank tags, and with no sections in use, setups go under Inventory Setups. Click a section's"
+			+ " name to collapse or expand it. When off, everything is in one list.",
 		section = orderSection,
 		position = 3
 	)
@@ -279,6 +327,20 @@ public interface SetupPickerConfig extends Config
 	default boolean fuzzySearch()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bankTagsPlace",
+		name = "Bank tags",
+		description = "With both setups and bank tags listed, where the bank tags go: all after the setups, all before"
+			+ " them, or mixed in with them, sorted the same way. Grouped by section, mixed in puts them with the"
+			+ " setups that aren't in a section.",
+		section = orderSection,
+		position = 6
+	)
+	default BankTagsPlace bankTagsPlace()
+	{
+		return BankTagsPlace.AFTER;
 	}
 
 	@ConfigSection(
@@ -338,7 +400,8 @@ public interface SetupPickerConfig extends Config
 		keyName = KEY_SIDE,
 		name = "Bank side",
 		description = "Which side of the bank the list sits on. Falls back to the other side when there is no room."
-			+ " The list can also be dragged anywhere by its title bar; right-clicking the title bar, or changing this setting, puts it back beside the bank.",
+			+ " The list can also be dragged anywhere by its title bar, unless Draggable is off; right-clicking the title"
+			+ " bar, or changing this setting, puts it back beside the bank.",
 		section = bankSection,
 		position = 1
 	)
@@ -528,6 +591,20 @@ public interface SetupPickerConfig extends Config
 		hidden = true
 	)
 	default Point bankOffset()
+	{
+		return null;
+	}
+
+	/**
+	 * How far the popup has been dragged from where it starts out. Null while it hasn't been.
+	 */
+	@ConfigItem(
+		keyName = KEY_POPUP_OFFSET,
+		name = "",
+		description = "",
+		hidden = true
+	)
+	default Point popupOffset()
 	{
 		return null;
 	}
