@@ -43,6 +43,8 @@ public class BossMatcherTest
 		assertBoss(HiscoreSkill.THE_LEVIATHAN, "Leviathan");
 		assertBoss(HiscoreSkill.THE_WHISPERER, "whisperer tank");
 		assertBoss(HiscoreSkill.THE_GAUNTLET, "Gauntlet");
+		assertBoss(HiscoreSkill.THE_FRACTURED_ARCHIVE, "Fractured Archive");
+		assertBoss(HiscoreSkill.THE_FRACTURED_ARCHIVE, "The Fractured Archive");
 	}
 
 	@Test
@@ -73,6 +75,8 @@ public class BossMatcherTest
 		assertBoss(HiscoreSkill.LUNAR_CHESTS, "Moons of peril");
 		assertBoss(HiscoreSkill.DUKE_SUCELLUS, "duke");
 		assertBoss(HiscoreSkill.THE_CORRUPTED_GAUNTLET, "CG");
+		assertBoss(HiscoreSkill.THE_FRACTURED_ARCHIVE, "TFA");
+		assertBoss(HiscoreSkill.THE_FRACTURED_ARCHIVE, "archive melee");
 	}
 
 	@Test

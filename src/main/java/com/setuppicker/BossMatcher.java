@@ -62,6 +62,7 @@ final class BossMatcher
 		nicknames("SOL_HEREDIT", "sol", "colosseum", "colo", "fortis");
 		nicknames("TEMPOROSS", "tempo");
 		nicknames("THE_CORRUPTED_GAUNTLET", "cg", "corrupted", "corrupted gauntlet", "cgauntlet");
+		nicknames("THE_FRACTURED_ARCHIVE", "tfa", "archive");
 		nicknames("THE_HUEYCOATL", "huey");
 		nicknames("THE_LEVIATHAN", "levi");
 		nicknames("THE_ROYAL_TITANS", "titans", "royal titans");
