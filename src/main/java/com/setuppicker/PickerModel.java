@@ -606,6 +606,21 @@ public class PickerModel
 		refilter(true);
 	}
 
+	/**
+	 * Empty the search text, keeping the search box focused to type something else.
+	 */
+	public synchronized void clearQuery()
+	{
+		searchFocused = true;
+		if (query.isEmpty())
+		{
+			return;
+		}
+		query = "";
+		caret = 0;
+		refilter(true);
+	}
+
 	public synchronized void typeChar(char c)
 	{
 		if (querySelected)

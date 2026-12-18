@@ -163,16 +163,17 @@ public class SetupPickerOverlay extends Overlay
 		final PickerModel.View view = model.view();
 		final int rowHeight = config.showIcons() ? PickerLayout.ROW_HEIGHT_ICONS : PickerLayout.ROW_HEIGHT_TEXT;
 		final PickerLayout newLayout;
+		final boolean openSetup = !view.getActiveSetup().isEmpty();
 		// which side of the picker its box of notes goes on, given the choice
 		boolean notesOnLeft = false;
 		if (view.isPaletteOpen())
 		{
 			final Rectangle area = new Rectangle(client.getCanvasWidth(), client.getCanvasHeight());
 			popupHome = PickerLayout.computePalette(area, PALETTE_WIDTH, view.getRows().size(), rowHeight,
-				config.popupRows(), frame).getBounds().getLocation();
+				config.popupRows(), frame, null, openSetup).getBounds().getLocation();
 			final Point dragged = popupDrag;
 			newLayout = PickerLayout.computePalette(area, PALETTE_WIDTH, view.getRows().size(), rowHeight,
-				config.popupRows(), frame, dragged != null ? dragged : config.popupOffset());
+				config.popupRows(), frame, dragged != null ? dragged : config.popupOffset(), openSetup);
 		}
 		else
 		{
@@ -188,13 +189,13 @@ public class SetupPickerOverlay extends Overlay
 			if (offset != null)
 			{
 				newLayout = PickerLayout.computeMoved(bank.getBounds(), area, offset, config.width(), config.collapsed(),
-					view.getRows().size(), rowHeight, config.bankRows(), frame);
+					view.getRows().size(), rowHeight, config.bankRows(), frame, openSetup);
 			}
 			else
 			{
 				newLayout = PickerLayout.compute(bank.getBounds(), area.width,
 					config.side() == SetupPickerConfig.Side.LEFT, config.width(), config.collapsed(), config.verticalWhenCollapsed(),
-					view.getRows().size(), rowHeight, config.bankRows(), frame);
+					view.getRows().size(), rowHeight, config.bankRows(), frame, openSetup);
 			}
 			bankBounds = bank.getBounds();
 			canvas = area;

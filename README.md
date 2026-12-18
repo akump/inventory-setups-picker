@@ -46,7 +46,8 @@ beside the bank instead of opening the popup.
 ## Beside the bank
 
 While the bank is open, the same list sits next to it. Click a setup to open it (or the open one to close it), click
-the search box to filter, scroll with the mouse wheel, and click the title bar to collapse it.
+the search box to filter (the **×** at its end clears it), scroll with the mouse wheel, and click the title bar to collapse it. While a setup is open,
+a strip under the search box names it (here and in the popup); click the strip to close it.
 
 - **Moving it**: drag the title bar (by the six-dot grip) anywhere. It stays where you leave it relative to the
   bank. Right-click the title bar, or change **Bank side**, to put it back. Turn off **Draggable** to hide the grips

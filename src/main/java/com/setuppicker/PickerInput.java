@@ -110,9 +110,20 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 
 		if (SwingUtilities.isLeftMouseButton(e))
 		{
+			final Rectangle openStrip = layout.getOpenStrip();
+			final Rectangle clear = layout.getClearButton();
 			if (grabScrollbar(layout, e))
 			{
 				// nothing else is under it
+			}
+			else if (clear != null && clear.contains(e.getPoint()) && !model.view().getQuery().isEmpty())
+			{
+				model.clearQuery();
+			}
+			else if (openStrip != null && openStrip.contains(e.getPoint()) && !model.view().getActiveSetup().isEmpty())
+			{
+				plugin.closeActiveSetup();
+				model.resetSearch();
 			}
 			else if (layout.getHeader().contains(e.getPoint()))
 			{

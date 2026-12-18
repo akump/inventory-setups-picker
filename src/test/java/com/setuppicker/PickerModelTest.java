@@ -52,6 +52,24 @@ public class PickerModelTest
 	}
 
 	@Test
+	public void clearingTheSearchKeepsThePopupOpenToTypeAgain()
+	{
+		model.openPalette();
+		type("zzz");
+		assertTrue(model.view().getRows().isEmpty());
+
+		model.clearQuery();
+		assertEquals("", model.view().getQuery());
+		assertEquals(0, model.view().getCaret());
+		assertEquals(7, model.view().getRows().size());
+		assertTrue(model.view().isPaletteOpen());
+		assertTrue(model.view().isSearchFocused());
+
+		type("SLAY");
+		assertEquals(2, model.view().getRows().size());
+	}
+
+	@Test
 	public void noMatchesSelectsNothing()
 	{
 		model.openPalette();

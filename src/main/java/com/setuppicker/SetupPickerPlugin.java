@@ -376,6 +376,18 @@ public class SetupPickerPlugin extends Plugin
 		}
 	}
 
+	/**
+	 * Close the setup that's open, if there is one.
+	 */
+	void closeActiveSetup()
+	{
+		final String name = model.view().getActiveSetup();
+		if (!name.isEmpty())
+		{
+			clientThread.invoke(() -> repository.close(name));
+		}
+	}
+
 	void openSetup(SetupEntry setup)
 	{
 		if (setup.isBankTag())

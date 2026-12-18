@@ -121,7 +121,7 @@ public class PickerPreviewTest
 			palette.typeChar(c);
 		}
 		final PickerLayout paletteLayout = PickerLayout.computePalette(new Rectangle(WIDTH, HEIGHT), 240,
-			palette.view().getRows().size(), PickerLayout.ROW_HEIGHT_ICONS, 10);
+			palette.view().getRows().size(), PickerLayout.ROW_HEIGHT_ICONS, 10, PickerLayout.Frame.FLAT, null, true);
 		palette.setVisibleRows(paletteLayout.getVisibleRows());
 		palette.moveSelection(1);
 		new PickerPainter(PickerTheme.DEFAULT).paint(g, paletteLayout, palette.view(), null, ICONS, FontManager.getRunescapeSmallFont(), "");
@@ -149,7 +149,7 @@ public class PickerPreviewTest
 		// one section collapsed, for both of the headings' arrows
 		docked.setCollapsedSections(java.util.Collections.singleton(PickerRow.header(sections.get(1)).getCollapseKey()));
 		final PickerLayout dockedLayout = PickerLayout.compute(bank, WIDTH, true, 160, false, true,
-			docked.view().getRows().size(), PickerLayout.ROW_HEIGHT_ICONS, 0);
+			docked.view().getRows().size(), PickerLayout.ROW_HEIGHT_ICONS, 0, PickerLayout.Frame.FLAT, true);
 		docked.setVisibleRows(dockedLayout.getVisibleRows());
 		docked.scrollBy(1);
 		final Rectangle hovered = dockedLayout.getRow(3);
@@ -340,12 +340,27 @@ public class PickerPreviewTest
 		g.setColor(new Color(73, 64, 52));
 		g.fill(bank);
 		final PickerLayout layout = PickerLayout.compute(bank, WIDTH, true, 160, false, true,
-			model.view().getRows().size(), PickerLayout.ROW_HEIGHT_ICONS, 0, PickerLayout.Frame.GAME);
+			model.view().getRows().size(), PickerLayout.ROW_HEIGHT_ICONS, 0, PickerLayout.Frame.GAME, true);
 		model.setVisibleRows(layout.getVisibleRows());
 		final Point mouse = new Point(layout.getRow(2).x + 20, layout.getRow(2).y + 5);
 		final PickerPainter painter = new PickerPainter(theme, "Setups", skin);
 		painter.paint(g, layout, model.view(), mouse, ICONS, FontManager.getRunescapeSmallFont(), "");
 		painter.paintNotes(g, layout, model.view(), mouse, FontManager.getRunescapeSmallFont(), new Rectangle(WIDTH, HEIGHT), true);
+
+		// over on the bank, the same list searched, with the cross that clears the search hovered
+		final PickerModel searched = new PickerModel();
+		searched.setSetups(entries);
+		searched.setActiveSetup("Zulrah");
+		searched.setSearchFocused(true);
+		for (char c : "1234123".toCharArray())
+		{
+			searched.typeChar(c);
+		}
+		final PickerLayout searchedLayout = PickerLayout.compute(new Rectangle(bank.x + 440, bank.y, 100, bank.height), WIDTH, true,
+			160, false, true, Math.max(1, searched.view().getRows().size()), PickerLayout.ROW_HEIGHT_ICONS, 0, PickerLayout.Frame.GAME, true);
+		final Rectangle clear = searchedLayout.getClearButton();
+		painter.paint(g, searchedLayout, searched.view(), new Point(clear.x + clear.width / 2, clear.y + clear.height / 2), ICONS,
+			FontManager.getRunescapeSmallFont(), "No matches");
 		g.dispose();
 
 		// the frame's background shows inside it, and the bank is left alone
@@ -720,5 +735,30 @@ public class PickerPreviewTest
 		final PickerLayout corner = PickerLayout.computeMoved(bank, canvas, new Point(900, 900), 160, false, 30, 20, 0);
 		assertEquals(new Point(WIDTH - 160, 500 - PickerLayout.HEADER_HEIGHT), corner.getBounds().getLocation());
 		assertEquals(1, corner.getVisibleRows());
+	}
+
+	@Test
+	public void theOpenSetupsStripSitsBetweenTheSearchAndTheList()
+	{
+		final Rectangle bank = new Rectangle(220, 60, 488, 300);
+		final PickerLayout without = PickerLayout.compute(bank, WIDTH, true, 160, false, true, 30, 20, 0, PickerLayout.Frame.GAME, false);
+		assertNull(without.getOpenStrip());
+		assertNull(without.getCloseButton());
+
+		final PickerLayout with = PickerLayout.compute(bank, WIDTH, true, 160, false, true, 30, 20, 0, PickerLayout.Frame.GAME, true);
+		final Rectangle strip = with.getOpenStrip();
+		assertEquals(with.getSearch().y + with.getSearch().height + PickerLayout.PADDING, strip.y);
+		assertEquals(strip.y + strip.height + PickerLayout.PADDING, with.getList().y);
+		assertTrue(strip.contains(with.getCloseButton()));
+		assertEquals(strip.x + strip.width, with.getCloseButton().x + with.getCloseButton().width);
+		// still no further down than the bank goes, with a row fewer to make room
+		assertTrue(with.getBounds().y + with.getBounds().height <= bank.y + bank.height);
+		assertTrue(with.getVisibleRows() < without.getVisibleRows());
+
+		// none when collapsed
+		assertNull(PickerLayout.compute(bank, WIDTH, true, 160, true, false, 30, 20, 0, PickerLayout.Frame.GAME, true).getOpenStrip());
+
+		final PickerLayout popup = PickerLayout.computePalette(new Rectangle(WIDTH, HEIGHT), 240, 30, 20, 10, PickerLayout.Frame.FLAT, null, true);
+		assertEquals(popup.getOpenStrip().y + popup.getOpenStrip().height + PickerLayout.PADDING, popup.getList().y);
 	}
 }

@@ -98,6 +98,16 @@ public final class PickerPainter
 		"##..##",
 		"##..##",
 	};
+	// a cross, for closing the open setup
+	private static final String[] CROSS = {
+		"##...##",
+		"###.###",
+		".#####.",
+		"..###..",
+		".#####.",
+		"###.###",
+		"##...##",
+	};
 	// head, shoulders and arms, body, legs
 	private static final String[] PERSON = {
 		"...###...",
@@ -178,7 +188,8 @@ public final class PickerPainter
 
 		if (!layout.isCollapsed())
 		{
-			paintSearch(g, fm, layout.getSearch(), view);
+			paintSearch(g, fm, layout.getSearch(), layout.getClearButton(), view, mouse);
+			paintOpenStrip(g, fm, layout, view, mouse);
 			paintList(g, fm, layout, view, mouse, icons, status);
 		}
 		if (layout.isPalette())
@@ -276,7 +287,37 @@ public final class PickerPainter
 		g.setTransform(upright);
 	}
 
-	private void paintSearch(Graphics2D g, FontMetrics fm, Rectangle search, PickerModel.View view)
+	/**
+	 * The strip under the search box naming the open setup, which closes it when clicked, with a cross at its end.
+	 */
+	private void paintOpenStrip(Graphics2D g, FontMetrics fm, PickerLayout layout, PickerModel.View view, Point mouse)
+	{
+		final Rectangle strip = layout.getOpenStrip();
+		final Rectangle close = layout.getCloseButton();
+		if (strip == null || close == null || view.getActiveSetup().isEmpty())
+		{
+			return;
+		}
+		g.setColor(SECTION_BACKGROUND);
+		g.fill(strip);
+		final boolean hovered = mouse != null && strip.contains(mouse);
+		if (hovered)
+		{
+			g.setColor(ROW_HOVER);
+			g.fill(strip);
+		}
+
+		final String label = "Open: ";
+		final int baseline = baseline(fm, strip);
+		text(g, label, strip.x + 4, baseline, theme.getMutedText());
+		final int nameX = strip.x + 4 + fm.stringWidth(label);
+		text(g, truncate(fm, view.getActiveSetup(), close.x - 2 - nameX), nameX, baseline, theme.getText());
+		mark(g, CROSS, close.x + (close.width - CROSS[0].length()) / 2, close.y + (close.height - CROSS.length) / 2,
+			hovered ? theme.getAccent() : theme.getMutedText());
+	}
+
+	private void paintSearch(Graphics2D g, FontMetrics fm, Rectangle search, Rectangle clear, PickerModel.View view,
+		Point mouse)
 	{
 		if (skin != null)
 		{
@@ -293,11 +334,19 @@ public final class PickerPainter
 		// clear of the stone outline's bevelled corners, with the game's sprites
 		final int inset = skin != null ? 8 : 5;
 		final int textX = search.x + inset;
-		final int maxWidth = search.width - 2 * inset;
+		// with text in it, a cross at its end to clear it, which the text stops short of
+		final boolean clearable = clear != null && !view.getQuery().isEmpty();
+		final int maxWidth = (clearable ? clear.x - search.x : search.width) - 2 * inset;
 		if (view.getQuery().isEmpty() && !view.isSearchFocused())
 		{
 			text(g, "Search...", textX, baseline(fm, search), theme.getMutedText());
 			return;
+		}
+		if (clearable)
+		{
+			final boolean hovered = mouse != null && clear.contains(mouse);
+			mark(g, CROSS, clear.x + (clear.width - CROSS[0].length()) / 2, clear.y + (clear.height - CROSS.length) / 2,
+				hovered ? theme.getAccent() : theme.getMutedText());
 		}
 
 		// A search too long for the box is shown from far enough in to keep the cursor in view

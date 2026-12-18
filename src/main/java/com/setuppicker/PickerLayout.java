@@ -18,6 +18,8 @@ public final class PickerLayout
 	static final int COLLAPSED_WIDTH = HEADER_HEIGHT;
 	static final int COLLAPSED_LENGTH = 96;
 	static final int SCROLL_THUMB_MIN = 12;
+	static final int OPEN_STRIP_HEIGHT = 16;
+	static final int CLOSE_BUTTON_WIDTH = 16;
 
 	/**
 	 * How much room the picker's chrome takes, which depends on what it is drawn with.
@@ -56,6 +58,7 @@ public final class PickerLayout
 	private final Rectangle header;
 	private final Rectangle title;
 	private final Rectangle search;
+	private final Rectangle openStrip;
 	private final Rectangle list;
 	private final Rectangle footer;
 	private final int rowHeight;
@@ -65,10 +68,17 @@ public final class PickerLayout
 	private PickerLayout(Rectangle bounds, Rectangle header, Rectangle title, Rectangle search, Rectangle list,
 		Rectangle footer, int rowHeight, int visibleRows, Frame frame)
 	{
+		this(bounds, header, title, search, null, list, footer, rowHeight, visibleRows, frame);
+	}
+
+	private PickerLayout(Rectangle bounds, Rectangle header, Rectangle title, Rectangle search, Rectangle openStrip,
+		Rectangle list, Rectangle footer, int rowHeight, int visibleRows, Frame frame)
+	{
 		this.bounds = bounds;
 		this.header = header;
 		this.title = title;
 		this.search = search;
+		this.openStrip = openStrip;
 		this.list = list;
 		this.footer = footer;
 		this.rowHeight = rowHeight;
@@ -107,9 +117,21 @@ public final class PickerLayout
 	public static PickerLayout computePalette(Rectangle area, int width, int setupCount, int rowHeight, int maxRows,
 		Frame frame, Point offset)
 	{
+		return computePalette(area, width, setupCount, rowHeight, maxRows, frame, offset, false);
+	}
+
+	/**
+	 * The hotkey-opened popup, with a strip under the search box naming the open setup when there is one.
+	 *
+	 * @param openSetup whether a setup is open, for the strip that names it and closes it
+	 */
+	public static PickerLayout computePalette(Rectangle area, int width, int setupCount, int rowHeight, int maxRows,
+		Frame frame, Point offset, boolean openSetup)
+	{
+		final int strip = openSetup ? OPEN_STRIP_HEIGHT + PADDING : 0;
 		// the frame goes round the width asked for, so that what's inside has as much room whatever draws it
 		width = Math.min(width + 2 * frame.edge, area.width);
-		final int chrome = HEADER_HEIGHT + SEARCH_HEIGHT + FOOTER_HEIGHT + 4 * PADDING + 2 * frame.edge + frame.divider;
+		final int chrome = HEADER_HEIGHT + SEARCH_HEIGHT + FOOTER_HEIGHT + 4 * PADDING + 2 * frame.edge + frame.divider + strip;
 		final int fittingRows = Math.max(1, (area.height - chrome) / rowHeight);
 		final int visibleRows = Math.max(1, Math.min(setupCount, Math.min(maxRows, fittingRows)));
 
@@ -128,10 +150,22 @@ public final class PickerLayout
 		final int inset = frame.edge + PADDING;
 		final Rectangle search = new Rectangle(x + inset, title.y + title.height + frame.divider + PADDING,
 			width - 2 * inset, SEARCH_HEIGHT);
-		final Rectangle list = new Rectangle(x + inset, search.y + search.height + PADDING, width - 2 * inset, visibleRows * rowHeight);
+		final Rectangle open = openStrip(search, strip);
+		final Rectangle list = new Rectangle(x + inset, search.y + search.height + PADDING + strip, width - 2 * inset, visibleRows * rowHeight);
 		final Rectangle footer = new Rectangle(x + inset, list.y + list.height + PADDING, width - 2 * inset, FOOTER_HEIGHT);
 		final Rectangle bounds = new Rectangle(x, y, width, footer.y + footer.height + PADDING + frame.edge - y);
-		return new PickerLayout(bounds, header, title, search, list, footer, rowHeight, visibleRows, frame);
+		return new PickerLayout(bounds, header, title, search, open, list, footer, rowHeight, visibleRows, frame);
+	}
+
+	/**
+	 * The strip naming the open setup, right under the search box, or null for none.
+	 *
+	 * @param strip the room for it, padding and all, or 0 for none
+	 */
+	private static Rectangle openStrip(Rectangle search, int strip)
+	{
+		return strip == 0 ? null
+			: new Rectangle(search.x, search.y + search.height + PADDING, search.width, OPEN_STRIP_HEIGHT);
 	}
 
 	/**
@@ -156,6 +190,17 @@ public final class PickerLayout
 	 */
 	public static PickerLayout compute(Rectangle bank, int canvasWidth, boolean preferLeft, int width,
 		boolean collapsed, boolean uprightTab, int setupCount, int rowHeight, int maxRows, Frame frame)
+	{
+		return compute(bank, canvasWidth, preferLeft, width, collapsed, uprightTab, setupCount, rowHeight, maxRows, frame, false);
+	}
+
+	/**
+	 * The list docked beside the bank, with a strip under the search box naming the open setup when there is one.
+	 *
+	 * @param openSetup whether a setup is open, for the strip that names it and closes it
+	 */
+	public static PickerLayout compute(Rectangle bank, int canvasWidth, boolean preferLeft, int width,
+		boolean collapsed, boolean uprightTab, int setupCount, int rowHeight, int maxRows, Frame frame, boolean openSetup)
 	{
 		final boolean upright = collapsed && uprightTab;
 		// A narrow tab standing against the bank's edge with its title running up it, or else the list with its
@@ -188,7 +233,7 @@ public final class PickerLayout
 			final Rectangle title = new Rectangle(x + frame.edge, y + frame.edge, COLLAPSED_WIDTH, tab.height - 2 * frame.edge);
 			return new PickerLayout(tab, tab, title, null, null, null, rowHeight, 0, frame);
 		}
-		return docked(x, y, width, collapsed, bank.y + bank.height, setupCount, rowHeight, maxRows, frame);
+		return docked(x, y, width, collapsed, bank.y + bank.height, setupCount, rowHeight, maxRows, frame, openSetup);
 	}
 
 	/**
@@ -212,9 +257,20 @@ public final class PickerLayout
 	public static PickerLayout computeMoved(Rectangle bank, Rectangle canvas, Point offset, int width,
 		boolean collapsed, int setupCount, int rowHeight, int maxRows, Frame frame)
 	{
+		return computeMoved(bank, canvas, offset, width, collapsed, setupCount, rowHeight, maxRows, frame, false);
+	}
+
+	/**
+	 * The list of the bank's, dragged away, with a strip under the search box naming the open setup when there is one.
+	 *
+	 * @param openSetup whether a setup is open, for the strip that names it and closes it
+	 */
+	public static PickerLayout computeMoved(Rectangle bank, Rectangle canvas, Point offset, int width,
+		boolean collapsed, int setupCount, int rowHeight, int maxRows, Frame frame, boolean openSetup)
+	{
 		final Point corner = movedCorner(bank, canvas, offset, width, frame);
 		return docked(corner.x, corner.y, width + 2 * frame.edge, collapsed, canvas.y + canvas.height, setupCount, rowHeight,
-			maxRows, frame);
+			maxRows, frame, openSetup);
 	}
 
 	/**
@@ -286,7 +342,7 @@ public final class PickerLayout
 	 * @param bottom how far down the canvas the list may reach
 	 */
 	private static PickerLayout docked(int x, int y, int width, boolean collapsed, int bottom, int setupCount,
-		int rowHeight, int maxRows, Frame frame)
+		int rowHeight, int maxRows, Frame frame, boolean openSetup)
 	{
 		final Rectangle title = new Rectangle(x + frame.edge, y + frame.edge, width - 2 * frame.edge, HEADER_HEIGHT);
 		if (collapsed)
@@ -299,13 +355,15 @@ public final class PickerLayout
 		final int inset = frame.edge + PADDING;
 		final Rectangle search = new Rectangle(x + inset, title.y + title.height + frame.divider + PADDING,
 			width - 2 * inset, SEARCH_HEIGHT);
-		final int listY = search.y + search.height + PADDING;
+		final int strip = openSetup ? OPEN_STRIP_HEIGHT + PADDING : 0;
+		final Rectangle open = openStrip(search, strip);
+		final int listY = search.y + search.height + PADDING + strip;
 		final int fittingRows = Math.max(1, (bottom - listY - PADDING - frame.edge) / rowHeight);
 		// always leave one row's worth of space for the "no setups" message
 		final int visibleRows = Math.max(1, Math.min(setupCount, maxRows > 0 ? Math.min(maxRows, fittingRows) : fittingRows));
 		final Rectangle list = new Rectangle(x + inset, listY, width - 2 * inset, visibleRows * rowHeight);
 		final Rectangle bounds = new Rectangle(x, y, width, list.y + list.height + PADDING + frame.edge - y);
-		return new PickerLayout(bounds, header, title, search, list, null, rowHeight, visibleRows, frame);
+		return new PickerLayout(bounds, header, title, search, open, list, null, rowHeight, visibleRows, frame);
 	}
 
 	public Rectangle getBounds()
@@ -330,6 +388,24 @@ public final class PickerLayout
 		return title;
 	}
 
+	/**
+	 * The strip under the search box naming the open setup, which closes it when clicked, or null when none is open or
+	 * the list is collapsed.
+	 */
+	public Rectangle getOpenStrip()
+	{
+		return openStrip;
+	}
+
+	/**
+	 * Where the cross goes at the right end of the open setup's strip, or null when there is no strip.
+	 */
+	public Rectangle getCloseButton()
+	{
+		return openStrip == null ? null
+			: new Rectangle(openStrip.x + openStrip.width - CLOSE_BUTTON_WIDTH, openStrip.y, CLOSE_BUTTON_WIDTH, openStrip.height);
+	}
+
 	public Frame getFrame()
 	{
 		return frame;
@@ -349,6 +425,16 @@ public final class PickerLayout
 	public Rectangle getSearch()
 	{
 		return search;
+	}
+
+	/**
+	 * Where the cross that clears the search text goes, at the right end of the search box, or null when collapsed.
+	 * Only shown while there is text to clear.
+	 */
+	public Rectangle getClearButton()
+	{
+		return search == null ? null
+			: new Rectangle(search.x + search.width - CLOSE_BUTTON_WIDTH - 2, search.y, CLOSE_BUTTON_WIDTH, search.height);
 	}
 
 	/**
