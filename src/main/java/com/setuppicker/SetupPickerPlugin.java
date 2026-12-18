@@ -54,10 +54,9 @@ public class SetupPickerPlugin extends Plugin
 	private static final String BANK_TAGS_PLUGIN_NAME = "Bank Tags";
 	// The latest version with something new to tell of, and what is said about it, once, at the next login.
 	// A release with nothing to announce leaves both as they are.
-	static final String NEWS_VERSION = "1.6.0";
-	static final String NEWS = "Inventory Setups Picker " + NEWS_VERSION + ": click a section's name to collapse it,"
-		+ " and drag the hotkey popup by its title bar to move it. New settings choose where bank tags are listed and"
-		+ " let the hotkey search the list beside the bank.";
+	static final String NEWS_VERSION = "1.7.0";
+	static final String NEWS = "Inventory Setups Picker " + NEWS_VERSION + ": the open setup is now named under the search"
+		+ " box; click it to close the setup. The search box also has a cross to clear it.";
 
 	@Inject
 	private ClientThread clientThread;
