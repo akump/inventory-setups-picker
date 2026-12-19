@@ -241,6 +241,20 @@ public interface SetupPickerConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(
+		keyName = "showOpenSetup",
+		name = "Show open setup",
+		description = "Name the open setup under the search box, or None when there isn't one. Click it to show the"
+			+ " setup in the bank again, or its cross to close it. It's always there while on, so the list doesn't move"
+			+ " when a setup is opened or closed.",
+		section = displaySection,
+		position = 3
+	)
+	default boolean showOpenSetup()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Order and search",
 		description = "How both lists are ordered, grouped and searched",

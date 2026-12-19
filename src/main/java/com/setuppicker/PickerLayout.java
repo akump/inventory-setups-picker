@@ -121,9 +121,9 @@ public final class PickerLayout
 	}
 
 	/**
-	 * The hotkey-opened popup, with a strip under the search box naming the open setup when there is one.
+	 * The hotkey-opened popup, with or without a strip under the search box naming the open setup.
 	 *
-	 * @param openSetup whether a setup is open, for the strip that names it and closes it
+	 * @param openSetup whether to make room for the strip naming the open setup
 	 */
 	public static PickerLayout computePalette(Rectangle area, int width, int setupCount, int rowHeight, int maxRows,
 		Frame frame, Point offset, boolean openSetup)
@@ -195,9 +195,9 @@ public final class PickerLayout
 	}
 
 	/**
-	 * The list docked beside the bank, with a strip under the search box naming the open setup when there is one.
+	 * The list docked beside the bank, with or without a strip under the search box naming the open setup.
 	 *
-	 * @param openSetup whether a setup is open, for the strip that names it and closes it
+	 * @param openSetup whether to make room for the strip naming the open setup
 	 */
 	public static PickerLayout compute(Rectangle bank, int canvasWidth, boolean preferLeft, int width,
 		boolean collapsed, boolean uprightTab, int setupCount, int rowHeight, int maxRows, Frame frame, boolean openSetup)
@@ -261,9 +261,9 @@ public final class PickerLayout
 	}
 
 	/**
-	 * The list of the bank's, dragged away, with a strip under the search box naming the open setup when there is one.
+	 * The list of the bank's, dragged away, with or without a strip under the search box naming the open setup.
 	 *
-	 * @param openSetup whether a setup is open, for the strip that names it and closes it
+	 * @param openSetup whether to make room for the strip naming the open setup
 	 */
 	public static PickerLayout computeMoved(Rectangle bank, Rectangle canvas, Point offset, int width,
 		boolean collapsed, int setupCount, int rowHeight, int maxRows, Frame frame, boolean openSetup)
@@ -389,8 +389,8 @@ public final class PickerLayout
 	}
 
 	/**
-	 * The strip under the search box naming the open setup, which closes it when clicked, or null when none is open or
-	 * the list is collapsed.
+	 * The strip under the search box naming the open setup, or None, which shows the setup's view of the bank again
+	 * when clicked. Null when it's turned off or the list is collapsed.
 	 */
 	public Rectangle getOpenStrip()
 	{
@@ -398,7 +398,7 @@ public final class PickerLayout
 	}
 
 	/**
-	 * Where the cross goes at the right end of the open setup's strip, or null when there is no strip.
+	 * The cross at the right end of the open setup's strip that closes it, or null when there is no strip.
 	 */
 	public Rectangle getCloseButton()
 	{

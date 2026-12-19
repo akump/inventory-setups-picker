@@ -111,7 +111,9 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 		if (SwingUtilities.isLeftMouseButton(e))
 		{
 			final Rectangle openStrip = layout.getOpenStrip();
+			final Rectangle closeButton = layout.getCloseButton();
 			final Rectangle clear = layout.getClearButton();
+			final boolean setupOpen = !model.view().getActiveSetup().isEmpty();
 			if (grabScrollbar(layout, e))
 			{
 				// nothing else is under it
@@ -120,9 +122,15 @@ public class PickerInput extends MouseAdapter implements KeyListener, MouseWheel
 			{
 				model.clearQuery();
 			}
-			else if (openStrip != null && openStrip.contains(e.getPoint()) && !model.view().getActiveSetup().isEmpty())
+			else if (setupOpen && closeButton != null && closeButton.contains(e.getPoint()))
 			{
 				plugin.closeActiveSetup();
+				model.resetSearch();
+			}
+			else if (setupOpen && openStrip != null && openStrip.contains(e.getPoint()))
+			{
+				// back to the open setup's view of the bank, as picking it again in the side panel does
+				plugin.reopenActiveSetup();
 				model.resetSearch();
 			}
 			else if (layout.getHeader().contains(e.getPoint()))

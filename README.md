@@ -46,8 +46,12 @@ beside the bank instead of opening the popup.
 ## Beside the bank
 
 While the bank is open, the same list sits next to it. Click a setup to open it (or the open one to close it), click
-the search box to filter (the **×** at its end clears it), scroll with the mouse wheel, and click the title bar to collapse it. While a setup is open,
-a strip under the search box names it (here and in the popup); click the strip to close it.
+the search box to filter (the **×** at its end clears it), scroll with the mouse wheel, and click the title bar to
+collapse it.
+
+A strip under the search box, here and in the popup, names the open setup, or says None. Click it to show that setup
+in the bank again (after switching to another tab, say), or click its **×** to close it. It's always there, so the
+list doesn't move when a setup opens or closes. Turn off **Show open setup** to hide it.
 
 - **Moving it**: drag the title bar (by the six-dot grip) anywhere. It stays where you leave it relative to the
   bank. Right-click the title bar, or change **Bank side**, to put it back. Turn off **Draggable** to hide the grips
@@ -167,6 +171,7 @@ they do to the lists too. Only the accent and text colors are used in this mode.
 | Show icons | On | Show each setup's icon. |
 | Boss icons | Off | Show a boss's hiscores icon for setups named after it, e.g. "Vorkath (dhcb)", "kq", "CoX CM", "zuk", "Sara gwd". |
 | Show notes | Off | Mark setups with notes and show the notes of the selected or hovered one. |
+| Show open setup | On | Name the open setup under the search box: click it to show it in the bank again, or its × to close it. |
 
 **Order and search**
 

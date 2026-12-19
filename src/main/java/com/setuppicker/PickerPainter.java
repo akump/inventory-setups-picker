@@ -288,32 +288,41 @@ public final class PickerPainter
 	}
 
 	/**
-	 * The strip under the search box naming the open setup, which closes it when clicked, with a cross at its end.
+	 * The strip under the search box naming the open setup, which shows its view of the bank again when clicked,
+	 * with a cross at its end that closes it; or None, when no setup is open.
 	 */
 	private void paintOpenStrip(Graphics2D g, FontMetrics fm, PickerLayout layout, PickerModel.View view, Point mouse)
 	{
 		final Rectangle strip = layout.getOpenStrip();
 		final Rectangle close = layout.getCloseButton();
-		if (strip == null || close == null || view.getActiveSetup().isEmpty())
+		if (strip == null || close == null)
 		{
 			return;
 		}
 		g.setColor(SECTION_BACKGROUND);
 		g.fill(strip);
-		final boolean hovered = mouse != null && strip.contains(mouse);
+		// only something to click while a setup is open
+		final boolean open = !view.getActiveSetup().isEmpty();
+		// the cross and the rest of the strip do different things, so each is highlighted on its own
+		final boolean closeHovered = open && mouse != null && close.contains(mouse);
+		final boolean hovered = open && mouse != null && strip.contains(mouse);
 		if (hovered)
 		{
 			g.setColor(ROW_HOVER);
-			g.fill(strip);
+			g.fill(closeHovered ? close : new Rectangle(strip.x, strip.y, close.x - strip.x, strip.height));
 		}
-
 		final String label = "Open: ";
 		final int baseline = baseline(fm, strip);
 		text(g, label, strip.x + 4, baseline, theme.getMutedText());
 		final int nameX = strip.x + 4 + fm.stringWidth(label);
+		if (!open)
+		{
+			text(g, "None", nameX, baseline, theme.getMutedText());
+			return;
+		}
 		text(g, truncate(fm, view.getActiveSetup(), close.x - 2 - nameX), nameX, baseline, theme.getText());
 		mark(g, CROSS, close.x + (close.width - CROSS[0].length()) / 2, close.y + (close.height - CROSS.length) / 2,
-			hovered ? theme.getAccent() : theme.getMutedText());
+			closeHovered ? theme.getAccent() : theme.getMutedText());
 	}
 
 	private void paintSearch(Graphics2D g, FontMetrics fm, Rectangle search, Rectangle clear, PickerModel.View view,

@@ -163,7 +163,8 @@ public class SetupPickerOverlay extends Overlay
 		final PickerModel.View view = model.view();
 		final int rowHeight = config.showIcons() ? PickerLayout.ROW_HEIGHT_ICONS : PickerLayout.ROW_HEIGHT_TEXT;
 		final PickerLayout newLayout;
-		final boolean openSetup = !view.getActiveSetup().isEmpty();
+		// the open setup's strip, there whether or not one is open, so the rows don't move when one opens or closes
+		final boolean openSetup = config.showOpenSetup();
 		// which side of the picker its box of notes goes on, given the choice
 		boolean notesOnLeft = false;
 		if (view.isPaletteOpen())

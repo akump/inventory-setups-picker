@@ -350,7 +350,6 @@ public class PickerPreviewTest
 		// over on the bank, the same list searched, with the cross that clears the search hovered
 		final PickerModel searched = new PickerModel();
 		searched.setSetups(entries);
-		searched.setActiveSetup("Zulrah");
 		searched.setSearchFocused(true);
 		for (char c : "1234123".toCharArray())
 		{

@@ -387,6 +387,19 @@ public class SetupPickerPlugin extends Plugin
 		}
 	}
 
+	/**
+	 * Open the setup that's open again, which puts the bank back to its view, as picking it again in the side
+	 * panel does: Inventory Setups searches the bank for it whether or not it's already the open one.
+	 */
+	void reopenActiveSetup()
+	{
+		final String name = model.view().getActiveSetup();
+		if (!name.isEmpty())
+		{
+			clientThread.invoke(() -> repository.open(name));
+		}
+	}
+
 	void openSetup(SetupEntry setup)
 	{
 		if (setup.isBankTag())
