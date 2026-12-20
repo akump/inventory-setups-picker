@@ -19,7 +19,8 @@ public final class PickerLayout
 	static final int COLLAPSED_LENGTH = 96;
 	static final int SCROLL_THUMB_MIN = 12;
 	static final int OPEN_STRIP_HEIGHT = 16;
-	static final int CLOSE_BUTTON_WIDTH = 16;
+	// how wide the crosses' click areas are, wider than they're drawn, so as to be easy to hit
+	static final int CLOSE_BUTTON_WIDTH = 24;
 
 	/**
 	 * How much room the picker's chrome takes, which depends on what it is drawn with.
@@ -398,12 +399,15 @@ public final class PickerLayout
 	}
 
 	/**
-	 * The cross at the right end of the open setup's strip that closes it, or null when there is no strip.
+	 * Where to click the cross at the right end of the open setup's strip that closes it, or null when there is no
+	 * strip. It reaches a little into the gaps above and below the strip, but not as far as the search box or the list.
 	 */
 	public Rectangle getCloseButton()
 	{
+		final int reach = PADDING - 1;
 		return openStrip == null ? null
-			: new Rectangle(openStrip.x + openStrip.width - CLOSE_BUTTON_WIDTH, openStrip.y, CLOSE_BUTTON_WIDTH, openStrip.height);
+			: new Rectangle(openStrip.x + openStrip.width - CLOSE_BUTTON_WIDTH, openStrip.y - reach, CLOSE_BUTTON_WIDTH,
+				openStrip.height + 2 * reach);
 	}
 
 	public Frame getFrame()
@@ -428,13 +432,13 @@ public final class PickerLayout
 	}
 
 	/**
-	 * Where the cross that clears the search text goes, at the right end of the search box, or null when collapsed.
-	 * Only shown while there is text to clear.
+	 * Where to click the cross that clears the search text, the right end of the search box, or null when collapsed.
+	 * Only there while there is text to clear.
 	 */
 	public Rectangle getClearButton()
 	{
 		return search == null ? null
-			: new Rectangle(search.x + search.width - CLOSE_BUTTON_WIDTH - 2, search.y, CLOSE_BUTTON_WIDTH, search.height);
+			: new Rectangle(search.x + search.width - CLOSE_BUTTON_WIDTH, search.y, CLOSE_BUTTON_WIDTH, search.height);
 	}
 
 	/**

@@ -309,7 +309,7 @@ public final class PickerPainter
 		if (hovered)
 		{
 			g.setColor(ROW_HOVER);
-			g.fill(closeHovered ? close : new Rectangle(strip.x, strip.y, close.x - strip.x, strip.height));
+			g.fill(closeHovered ? close.intersection(strip) : new Rectangle(strip.x, strip.y, close.x - strip.x, strip.height));
 		}
 		final String label = "Open: ";
 		final int baseline = baseline(fm, strip);
@@ -320,9 +320,8 @@ public final class PickerPainter
 			text(g, "None", nameX, baseline, theme.getMutedText());
 			return;
 		}
-		text(g, truncate(fm, view.getActiveSetup(), close.x - 2 - nameX), nameX, baseline, theme.getText());
-		mark(g, CROSS, close.x + (close.width - CROSS[0].length()) / 2, close.y + (close.height - CROSS.length) / 2,
-			closeHovered ? theme.getAccent() : theme.getMutedText());
+		text(g, truncate(fm, view.getActiveSetup(), strip.x + strip.width - 18 - nameX), nameX, baseline, theme.getText());
+		cross(g, strip, 8, closeHovered ? theme.getAccent() : theme.getMutedText());
 	}
 
 	private void paintSearch(Graphics2D g, FontMetrics fm, Rectangle search, Rectangle clear, PickerModel.View view,
@@ -345,7 +344,7 @@ public final class PickerPainter
 		final int textX = search.x + inset;
 		// with text in it, a cross at its end to clear it, which the text stops short of
 		final boolean clearable = clear != null && !view.getQuery().isEmpty();
-		final int maxWidth = (clearable ? clear.x - search.x : search.width) - 2 * inset;
+		final int maxWidth = search.width - (clearable ? 18 : 0) - 2 * inset;
 		if (view.getQuery().isEmpty() && !view.isSearchFocused())
 		{
 			text(g, "Search...", textX, baseline(fm, search), theme.getMutedText());
@@ -354,8 +353,7 @@ public final class PickerPainter
 		if (clearable)
 		{
 			final boolean hovered = mouse != null && clear.contains(mouse);
-			mark(g, CROSS, clear.x + (clear.width - CROSS[0].length()) / 2, clear.y + (clear.height - CROSS.length) / 2,
-				hovered ? theme.getAccent() : theme.getMutedText());
+			cross(g, search, 10, hovered ? theme.getAccent() : theme.getMutedText());
 		}
 
 		// A search too long for the box is shown from far enough in to keep the cursor in view
@@ -625,6 +623,14 @@ public final class PickerPainter
 	 * @param x       left of the picture
 	 * @param y       top of the picture
 	 */
+	/**
+	 * A cross centered this far in from the right end of a box, and halfway down it.
+	 */
+	private static void cross(Graphics2D g, Rectangle box, int fromRight, Color color)
+	{
+		mark(g, CROSS, box.x + box.width - fromRight - CROSS[0].length() / 2, box.y + (box.height - CROSS.length) / 2, color);
+	}
+
 	private static void mark(Graphics2D g, String[] picture, int x, int y, Color color)
 	{
 		for (int pass = 0; pass < 2; pass++)

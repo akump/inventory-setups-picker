@@ -748,8 +748,12 @@ public class PickerPreviewTest
 		final Rectangle strip = with.getOpenStrip();
 		assertEquals(with.getSearch().y + with.getSearch().height + PickerLayout.PADDING, strip.y);
 		assertEquals(strip.y + strip.height + PickerLayout.PADDING, with.getList().y);
-		assertTrue(strip.contains(with.getCloseButton()));
-		assertEquals(strip.x + strip.width, with.getCloseButton().x + with.getCloseButton().width);
+		final Rectangle close = with.getCloseButton();
+		assertEquals(strip.x + strip.width, close.x + close.width);
+		// bigger than it's drawn, reaching into the gaps round the strip, but clear of the search box and the list
+		assertTrue(close.y < strip.y && close.y + close.height > strip.y + strip.height);
+		assertFalse(close.intersects(with.getSearch()));
+		assertFalse(close.intersects(with.getList()));
 		// still no further down than the bank goes, with a row fewer to make room
 		assertTrue(with.getBounds().y + with.getBounds().height <= bank.y + bank.height);
 		assertTrue(with.getVisibleRows() < without.getVisibleRows());
