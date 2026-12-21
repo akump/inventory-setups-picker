@@ -45,6 +45,14 @@ public class SetupPickerOverlay extends Overlay
 	private volatile Point popupHome;
 	// While the popup is being dragged: how far its corner is from there. Else null.
 	private volatile Point popupDrag;
+	// When the bank last opened, until it has finished building, so the list isn't drawn where the bank is
+	// before the game has laid it out. 0 once it has.
+	private volatile long bankOpening;
+	// Where the bank was in the frame before, to wait for it to stop moving
+	private Rectangle bankBefore;
+
+	// Long enough for the bank to build, in case the game skips the script that says it has
+	private static final long BANK_OPENING_MAX_MS = 1000;
 
 	@Inject
 	SetupPickerOverlay(Client client, SetupPickerConfig config, PickerModel model, ItemManager itemManager,
@@ -72,6 +80,22 @@ public class SetupPickerOverlay extends Overlay
 	public void setStatus(String status)
 	{
 		this.status = status;
+	}
+
+	/**
+	 * The bank has opened, and the list waits until it has been built before showing beside it.
+	 */
+	public void bankOpened()
+	{
+		bankOpening = System.currentTimeMillis();
+	}
+
+	/**
+	 * The bank has been built, so it's where it is going to stay.
+	 */
+	public void bankBuilt()
+	{
+		bankOpening = 0;
 	}
 
 	public void clearLayout()
@@ -180,6 +204,18 @@ public class SetupPickerOverlay extends Overlay
 		{
 			final Widget bank = config.showBesideBank() ? client.getWidget(InterfaceID.Bankmain.UNIVERSE) : null;
 			if (bank == null || bank.isHidden())
+			{
+				bankBefore = null;
+				layout = null;
+				return null;
+			}
+			// Until the bank is built, and has stopped moving, it isn't yet where it is going to be, and drawing the
+			// list beside it then would show it in one place and then jump it to another
+			final Rectangle bankNow = bank.getBounds();
+			final boolean moved = !bankNow.equals(bankBefore);
+			bankBefore = bankNow;
+			final long opening = bankOpening;
+			if (moved || (opening != 0 && System.currentTimeMillis() - opening < BANK_OPENING_MAX_MS))
 			{
 				layout = null;
 				return null;
