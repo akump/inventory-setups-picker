@@ -38,6 +38,9 @@ public class DifferencesOverlay extends Overlay
 	// how much of the highlight color shows through over the item
 	private static final int FILL_ALPHA = 50;
 
+	// the bank tab that the potion storage is shown as
+	private static final int POTION_STORAGE_TAB = 15;
+
 	private static final int[] RUNE_POUCHES = {
 		ItemID.BH_RUNE_POUCH, ItemID.BH_RUNE_POUCH_TROUVER, ItemID.DIVINE_RUNE_POUCH, ItemID.DIVINE_RUNE_POUCH_TROUVER,
 	};
@@ -126,6 +129,11 @@ public class DifferencesOverlay extends Overlay
 		}
 		final Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS);
 		if (items == null || items.isHidden())
+		{
+			return null;
+		}
+		// the bank's items stay laid out, and aren't hidden, underneath the potion storage
+		if (client.getVarbitValue(VarbitID.BANK_CURRENTTAB) == POTION_STORAGE_TAB)
 		{
 			return null;
 		}
